@@ -12,5 +12,5 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests", "*.config.ts"]
+  "include": ["src", "preview", "tests", "*.config.ts"]
 }

@@ -14,7 +14,7 @@ import { useScroll } from "../navigation/useScroll";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
 import { type Corners, menuCorners, primaryCorners, project } from "./projection";
-import { type Item, initialSettings, openExternal, shortcuts, visibleModules } from "./registry";
+import { type Item, openExternal, type Preferences, shortcuts, visibleModules } from "./registry";
 import { Avatar, Settings } from "./Settings";
 import "./hud.css";
 import "./settings.css";
@@ -211,8 +211,8 @@ function Clock() {
   );
 }
 
-export function Hud() {
-  const [settings, apply] = useState(initialSettings);
+export function Hud({ defaults }: { defaults: Preferences }) {
+  const [settings, apply] = useState(defaults);
   const [editing, edit] = useState(false);
   const items = visibleModules(settings.modules);
   function applySettings(next: typeof settings) {
