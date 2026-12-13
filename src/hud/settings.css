@@ -1,0 +1,280 @@
+.hud .portrait {
+  flex: none;
+  overflow: hidden;
+}
+.portrait img,
+.portrait svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud[data-reduced="true"] .tile-group .surface,
+.hud[data-reduced="true"] .surface + .caption {
+  transition: none;
+  animation: none;
+}
+.empty-menu {
+  position: absolute;
+  top: 42%;
+  width: 220px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  line-height: 1.4;
+  color: #ddd;
+}
+.settings {
+  width: min(640px, 95vw);
+  background: #1c1e20;
+  color: #f4f3ee;
+  padding: 0;
+  border: 1px solid #71716d;
+  border-top: 4px solid #ffe153;
+  border-radius: 5px;
+  box-shadow: 0 25px 85px #000b;
+  color-scheme: dark;
+  font-size: 16px;
+}
+.settings::backdrop {
+  background: #07090ad4;
+  backdrop-filter: blur(7px);
+}
+.settings form {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+.settings header,
+.settings footer,
+.sections,
+.order li,
+.settings .motion,
+.order label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings header,
+.settings footer,
+.sections {
+  padding: 12px 24px;
+}
+.settings header {
+  justify-content: space-between;
+  background: linear-gradient(100deg, #303235, #202225), #242629;
+}
+.settings h2 {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.settings h3 {
+  margin: 25px 0 13px;
+  font-size: 14px;
+  color: #ffe153;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.settings button,
+.settings input::file-selector-button {
+  background: #343638;
+  color: #f2f2eb;
+  border: 1px solid #555853;
+  padding: 9px 16px;
+  border-radius: 3px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.settings :where(header) button {
+  font-size: 28px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  padding: 5px 10px;
+}
+.sections {
+  padding-block: 0;
+  gap: 20px;
+  border-bottom: 1px solid #525452;
+}
+.sections button {
+  background: transparent;
+  color: #c2c4c3;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 14px 0;
+  border-radius: 0;
+}
+.sections button[aria-pressed="true"] {
+  border-color: #ffe153;
+  color: #ffe153;
+}
+.settings-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px 24px;
+  scrollbar-color: #818382 #1e2022;
+}
+.settings label {
+  color: #ebebe8;
+  font-size: 15px;
+}
+.identity {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 21px;
+  align-items: center;
+}
+.identity .portrait {
+  width: 92px;
+  height: 92px;
+  background: repeating-linear-gradient(45deg, #bfc0bb 0 1px, #dbdcd6 1px 5px);
+  color: #434748;
+  border: 2px solid #ffe563;
+}
+.settings input {
+  accent-color: #ffe153;
+  user-select: text;
+}
+.settings input:is([type="url"], [type="text"]) {
+  background: #101214;
+  color: white;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid #535552;
+  border-radius: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.identity input[type="text"] {
+  margin-top: 5px;
+}
+.settings input[type="file"] {
+  display: block;
+  max-width: 100%;
+  margin: 6px 0;
+  color: #b4b6b3;
+}
+.settings input::file-selector-button {
+  margin-right: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+.settings input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  cursor: pointer;
+  margin: 0;
+}
+.settings .help,
+.settings footer span {
+  font-size: 14px;
+  color: #bfc3c1;
+  line-height: 1.35;
+}
+.settings .motion {
+  margin-top: 20px;
+}
+.settings .destination {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  margin-top: 9px;
+}
+.settings .order {
+  margin: 0;
+  padding: 0;
+}
+.order li {
+  padding: 5px 0;
+  border-bottom: 1px solid #414345;
+}
+.order label {
+  flex: 1;
+  cursor: pointer;
+  min-height: 44px;
+}
+.order small {
+  font: 13px monospace;
+  color: #c0c3bf;
+}
+.settings .order button {
+  padding: 7px 12px;
+  font-size: 19px;
+  min-width: 42px;
+}
+.settings footer {
+  background: #242628;
+  border-top: 1px solid #51534e;
+}
+.settings footer span {
+  margin-right: auto;
+}
+.settings button[type="submit"] {
+  background: #ffe153;
+  color: #161819;
+  font-weight: 700;
+  min-width: 92px;
+}
+.settings [role="alert"] {
+  color: #ffb293;
+}
+.settings form > p {
+  margin: 5px 24px 12px;
+}
+.settings button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.settings button:enabled:hover {
+  filter: brightness(1.2);
+  text-decoration: underline;
+}
+.settings :is(button, input):focus-visible {
+  outline: 2px solid #ffe153;
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .settings header,
+  .settings footer,
+  .settings .settings-body,
+  .settings .sections {
+    padding-inline: 14px;
+  }
+  .settings .identity {
+    grid-template-columns: 65px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .identity .portrait {
+    width: 65px;
+    height: 65px;
+  }
+  .settings .destination {
+    display: block;
+    margin-top: 12px;
+  }
+  .destination input {
+    margin-top: 5px;
+  }
+  .settings footer {
+    flex-wrap: wrap;
+    justify-content: end;
+  }
+  .settings footer span {
+    width: 100%;
+  }
+  .order li {
+    gap: 5px;
+  }
+  .order label {
+    font-size: 14px;
+    gap: 7px;
+  }
+}
