@@ -81,7 +81,7 @@
   pointer-events: none;
 }
 .housing,
-.instrument canvas,
+.dial-face,
 .bezel {
   position: absolute;
 }
@@ -120,12 +120,11 @@
     0 0 0 53px #12131466,
     0 0 0 54px #ffffff0a;
 }
-.instrument canvas {
+.dial-face {
   inset: 10.65%;
-  width: 78.7%;
   border-radius: 50%;
+  background: radial-gradient(ellipse at 46% 43%, #191b1c, #131516 74%, #0d0f10);
   box-shadow: 0 0 14px 9px #030406;
-  transform: rotate(2.7deg);
 }
 .bezel {
   width: 100%;
@@ -520,122 +519,4 @@
   .tile-group .surface {
     transition: none;
   }
-}
-
-.mask-viewer {
-  position: absolute;
-  inset: 0;
-  transform: scaleY(1.07527) skewX(-1.2deg) rotate(2.7deg);
-}
-.mask-symbol {
-  position: absolute;
-  width: 200px;
-  top: 400px;
-  left: 400px;
-  color: #e1e2db;
-  filter: drop-shadow(0 8px 12px #0009);
-}
-.mask-frame {
-  position: absolute;
-  pointer-events: auto;
-  top: 261px;
-  left: 220px;
-  width: 560px;
-  height: 390px;
-  background: #1a1b1def;
-  border: 1px solid #dadad558;
-  border-radius: 12px;
-}
-.mask-controls {
-  position: absolute;
-  top: 623px;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 13px;
-}
-.mask-controls .mask-title {
-  font:
-    bold 19px Arial,
-    sans-serif;
-  letter-spacing: 0.22em;
-}
-.mask-controls button,
-.mask-controls a {
-  pointer-events: auto;
-  font:
-    bold 17px Arial,
-    sans-serif;
-}
-.mask-controls button {
-  background: #ffe052;
-  color: #171819;
-  padding: 12px 24px;
-  border-radius: 3px;
-}
-.mask-controls a {
-  font: inherit;
-  color: #dededb;
-  text-decoration: none;
-  padding: 6px;
-}
-.mask-controls :is(button, a):is(:hover, :focus-visible) {
-  outline: 2px solid white;
-  outline-offset: 3px;
-}
-:where(.mask-viewer)[data-open="true"] .mask-controls {
-  top: 660px;
-  gap: 7px;
-}
-.mask-credit {
-  font:
-    16px Arial,
-    sans-serif;
-  color: #bfc2c2;
-}
-.mask-credit a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.mask-viewer[data-open="true"] .mask-title {
-  font-size: 16px;
-  letter-spacing: 0;
-}
-.compact .mask-viewer {
-  transform: rotate(3deg);
-}
-.compact .mask-symbol {
-  top: 339px;
-  width: 246px;
-  left: 377px;
-}
-.compact .mask-controls {
-  top: 569px;
-  gap: 10px;
-}
-.compact .mask-controls .mask-title {
-  font-size: 34px;
-}
-.compact .mask-controls button {
-  font-size: 34px;
-  padding: 26px 44px;
-}
-.compact .mask-credit {
-  font-size: 32px;
-}
-.compact .mask-frame {
-  top: 115px;
-  left: 20px;
-  width: 960px;
-  height: 490px;
-  border: 4px solid #666;
-}
-.compact .mask-viewer[data-open="true"] .mask-controls {
-  top: 617px;
-  gap: 8px;
-}
-
-.compact .mask-viewer[data-open="true"] .mask-title {
-  font-size: 31px;
 }

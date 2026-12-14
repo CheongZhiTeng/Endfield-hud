@@ -6,7 +6,7 @@ Use **Settings → Profile & links** to change the display name, choose a raster
 
 **Settings → Modules** controls visibility and row-major order for the 27 approved entries in `src/hud/registry.ts`. The two-column menu virtualizes offscreen rows. Right-hand tiles support selection and navigation. Their individual tools and integrations belong to Phase 7. Portrait mode stacks the instrument, profile, shortcuts and menu.
 
-The central model uses the owner-supplied Sketchfab embed with title and attribution links. Select **View 3D model** to request it from Sketchfab. Local tests intercept external destinations and the frame to check routing without contacting those services.
+The owner chose a blank centre for Phase 4. The HUD retains the surrounding circular bezel and an empty dark face. Phase 5 covers Workers, D1, Passkey authentication and private sessions.
 
 ## Local development
 
@@ -58,9 +58,7 @@ The first shortcut projects to the four corners in report section 04. The other 
 
 Run `HUD_CAPTURE=1 npm run test:e2e` to capture the eight layouts and settings views under `test-results/`. Chromium checks the first shortcut bounds, four shortcut centres and five pair midpoints against the 1536-wide reference. The maximum centre deviation measured on 2026-12-13 was 6.85 reference pixels across seven landscape sizes. This measurement covers the sampled centres only. The custom portrait layout is checked separately at 390 × 844. Touch checks use Chromium emulation. The PDF image is used for comparison only.
 
-Upstream CREDITS.md excludes game art, translated shaders, icons, cursor and stickers. Resources/Watch/SOURCES.json identifies WatchPanel_PC, and Resources/AppIconSources/EndfieldWiki/SOURCES.json attributes game graphics to their owners. Resources/WatchSource/NOTICE.txt identifies Unity uGUI Image geometry. None of those assets or uGUI geometry were imported. The lab uses CSS and system fonts. The owner selected [Arknights Endfield Endmin Mask](https://sketchfab.com/3d-models/arknights-endfield-endmin-mask-026f836e9cfc458fa7aa98afd27cb976) by [VuckyZ](https://sketchfab.com/VuckyZ123) for the centre, credited as in the supplied embed. The line icon is an original placeholder. In the local preview, **View 3D model** sends a request to Sketchfab's hosted viewer. The adjacent link opens the source listing. Closing the viewer or hiding the tab unloads the frame.
-
-The cloud network denied both Sketchfab and its metadata API. Browser tests intercept the viewer request and verify its model ID, credit links, opening and closing. Live availability, download format and rights for self-hosting remain unverified. For native rendering in Phase 4, obtain an authorized self-contained GLB and record creator, licence, attribution, checksum, hosting and conversion permissions before importing it. The production Worker remains closed.
+Upstream CREDITS.md excludes game art, translated shaders, icons, cursor and stickers. Resources/Watch/SOURCES.json identifies WatchPanel_PC, and Resources/AppIconSources/EndfieldWiki/SOURCES.json attributes game graphics to their owners. Resources/WatchSource/NOTICE.txt identifies Unity uGUI Image geometry. None of those assets or uGUI geometry were imported. The lab uses CSS and system fonts.
 
 The 27 approved IDs for Phase 7, in row-major order, are
 `002,003,004,005,008,031,037,038,041,042,044,046,049,050,051,056,059,060,058,072,071,073,074,095,092,093,096`.

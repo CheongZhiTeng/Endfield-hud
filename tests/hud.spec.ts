@@ -153,49 +153,17 @@ test.describe("portrait selection", () => {
   });
 });
 
-for (const [width, height] of [
-  [1536, 960],
-  [390, 844],
-] as const) {
-  test(`Endmin mask loads on demand at ${width}px and can be closed`, async ({
-    page,
-  }, testInfo) => {
-    const requests: string[] = [];
-    await page.route("https://sketchfab.com/**", (route) => {
-      requests.push(route.request().url());
-      return route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "<p>Isolated viewer fixture</p>",
-      });
-    });
+test("the instrument has a blank face at desktop and portrait sizes", async ({ page }) => {
+  for (const [width, height] of [
+    [1536, 960],
+    [390, 844],
+  ] as const) {
     await page.setViewportSize({ width, height });
-    const viewer = page.getByRole("region", { name: "Endmin Mask" });
-    await expect(viewer.locator("iframe")).toHaveCount(0);
-    await expect(viewer.getByRole("link", { name: "VuckyZ" })).toHaveAttribute(
-      "href",
-      "https://sketchfab.com/VuckyZ123",
+    await expect(page.locator(".dial-face")).toBeVisible();
+    await expect(page.locator(".instrument")).toHaveText("");
+    await expect(page.locator(".instrument").locator("button, a, iframe, img, canvas")).toHaveCount(
+      0,
     );
-    await expect(viewer.getByRole("link", { name: "Sketchfab" })).toHaveAttribute(
-      "href",
-      "https://sketchfab.com",
-    );
-    await expect(
-      viewer.getByRole("link", { name: "[Arknights: Endfield] Endmin Mask" }),
-    ).toHaveAttribute(
-      "href",
-      "https://sketchfab.com/3d-models/arknights-endfield-endmin-mask-026f836e9cfc458fa7aa98afd27cb976",
-    );
-    if (process.env.HUD_CAPTURE)
-      await page.screenshot({ path: testInfo.outputPath(`mask-${width}.png`) });
-    await viewer.getByRole("button", { name: "View 3D model" }).click();
-    await expect(viewer.frameLocator("iframe").getByText("Isolated viewer fixture")).toBeVisible();
-    if (process.env.HUD_CAPTURE)
-      await page.screenshot({ path: testInfo.outputPath(`viewer-${width}.png`) });
-    expect(requests).toEqual([
-      "https://sketchfab.com/models/026f836e9cfc458fa7aa98afd27cb976/embed?autostart=1&transparent=1",
-    ]);
-    await viewer.getByRole("button", { name: "Close viewer" }).click();
-    await expect(viewer.locator("iframe")).toHaveCount(0);
-  });
-}
+    await expect(page.locator(".instrument")).toHaveCSS("pointer-events", "none");
+  }
+});
