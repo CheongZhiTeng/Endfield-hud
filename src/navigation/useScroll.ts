@@ -10,7 +10,7 @@ interface Drag {
   active: boolean;
 }
 
-export function useScroll(hidden: number, viewport: number, reduced: boolean) {
+export function useScroll(hidden: number, viewport: number, reduced: boolean, rotated = false) {
   const element = useRef<HTMLDivElement>(null);
   const [motion] = useState(() => new ScrollMotion());
   const [position, setPosition] = useState(1);
@@ -47,10 +47,12 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean) {
   useEffect(() => {
     const node = element.current;
     if (!node) return;
-    if (reduced) jump((1 - motion.target) * hidden);
+    if (reduced || motion.animating || drag.current) jump((1 - motion.target) * hidden);
+    drag.current = null;
     function wheel(event: WheelEvent) {
       if (event.ctrlKey || !hidden || !node || drag.current?.active) return;
-      const height = node.getBoundingClientRect().height;
+      const box = node.getBoundingClientRect();
+      const height = rotated ? box.width : box.height;
       if (!height) return;
       const pixels = wheelPixels(event.deltaY, event.deltaMode, height);
       if (pixels) {
@@ -70,32 +72,36 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean) {
       node.removeEventListener("wheel", wheel);
       cancelAnimationFrame(frame.current);
     };
-  }, [hidden, motion, scroll, viewport, reduced, jump]);
+  }, [hidden, motion, scroll, viewport, reduced, jump, rotated]);
 
+  // A clockwise quarter turn maps local down to screen left.
+  function coordinate(event: PointerEvent) {
+    return rotated ? -event.clientX : event.clientY;
+  }
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick.current = false;
     if (hidden)
       drag.current = {
         id: event.pointerId,
-        start: event.clientY,
-        last: event.clientY,
+        start: coordinate(event),
+        last: coordinate(event),
         active: false,
       };
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const pointer = drag.current;
     if (!pointer || event.pointerId !== pointer.id) return;
+    const current = coordinate(event);
     if (!pointer.active) {
-      if (Math.abs(event.clientY - pointer.start) < 5) return;
+      if (Math.abs(current - pointer.start) < 5) return;
       event.currentTarget.setPointerCapture(pointer.id);
       pointer.active = true;
       suppressClick.current = true;
     }
-    const delta =
-      ((event.clientY - pointer.last) * viewport) /
-      event.currentTarget.getBoundingClientRect().height;
-    pointer.last = event.clientY;
+    const box = event.currentTarget.getBoundingClientRect();
+    const delta = ((current - pointer.last) * viewport) / (rotated ? box.width : box.height);
+    pointer.last = current;
     motion.drag(delta / hidden, hidden, seconds(), reduced);
     update();
   }

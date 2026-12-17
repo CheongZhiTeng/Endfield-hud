@@ -31,19 +31,22 @@ export const primaryCorners: readonly Corners[] = [
   ],
 ];
 
-export function menuCorners(row: number, column: number): Corners {
+export function menuCorners(row: number, column: number, compact: boolean): Corners {
   function edge(t: number): [Point, Point] {
     const left = pairAt(t, 0),
       right = pairAt(t, 1);
-    const centre = (left.x + right.x) / 2 + (column ? 60 : -60);
-    const height = (left.y + right.y) / 2 - (column ? 3 : -3);
+    // Soften the tangential skew for wider, upright two-line labels.
+    const midX = (left.x + right.x) / 2;
+    const centre = 1370 + (midX - 1370) * 0.72 + (column ? 65 : -65);
+    const midY = compact ? 369 + t * 114 : (left.y + right.y) / 2;
+    const height = midY - (column ? 3 : -3);
     return [
-      [centre - 56, height + 2.8],
-      [centre + 56, height - 2.8],
+      [centre - 61, height + 2.8],
+      [centre + 61, height - 2.8],
     ];
   }
-  const [tl, tr] = edge(row - 0.455);
-  const [bl, br] = edge(row + 0.455);
+  const [tl, tr] = edge(row - 0.46);
+  const [bl, br] = edge(row + 0.46);
   return [
     [tl[0] - 1110, tl[1] - 310],
     [tr[0] - 1110, tr[1] - 310],

@@ -4,10 +4,10 @@ export interface Item extends Entry {
   icon: SymbolName;
 }
 export const shortcuts: Item[] = [
+  { id: "hub", label: "MicroHub", icon: "hub" },
   { id: "repos", label: "GitHub Repos", icon: "repos" },
   { id: "youtube", label: "YouTube", icon: "youtube" },
   { id: "spotify", label: "Spotify", icon: "spotify" },
-  { id: "hub", label: "MicroHub", icon: "hub" },
 ];
 export const moduleRegistry = [
   { id: "002", label: "Tasks", icon: "tasks" },

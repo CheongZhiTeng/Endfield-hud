@@ -14,7 +14,14 @@ import { useScroll } from "../navigation/useScroll";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
 import { type Corners, menuCorners, primaryCorners, project } from "./projection";
-import { type Item, openExternal, type Preferences, shortcuts, visibleModules } from "./registry";
+import {
+  type Item,
+  type ModuleId,
+  openExternal,
+  type Preferences,
+  shortcuts,
+  visibleModules,
+} from "./registry";
 import { Avatar, Settings } from "./Settings";
 import "./hud.css";
 import "./settings.css";
@@ -27,30 +34,28 @@ function watchMotion(callback: () => void) {
 function dimensions() {
   const width = window.innerWidth,
     height = window.innerHeight;
-  if (width / height < 1.15) {
-    const scale = Math.min(width / 430, 1.65);
-    return {
-      mobile: true,
-      scale,
-      left: (width - 430 * scale) / 2,
-      top: Math.max(0, (height - 905 * scale) / 2),
-    };
-  }
-  return { mobile: false, ...fitStage(width, height) };
-}
-function rectangle(x: number, y: number, w: number, h: number): Corners {
-  return [
-    [x, y],
-    [x + w, y],
-    [x + w, y + h],
-    [x, y + h],
-  ];
+  const rotated = width < height;
+  const wide = rotated ? height : width;
+  const short = rotated ? width : height;
+  const compact = short < 620;
+  // A tighter vertical crop keeps the same ten module slots on phones.
+  const scale = Math.min(wide / 1536, short / 790);
+  const fit = compact
+    ? { scale, left: (wide - 1536 * scale) / 2, top: short / 2 - 570 * scale }
+    : fitStage(wide, short);
+  return {
+    compact,
+    rotated,
+    scale: fit.scale,
+    screenWidth: wide / fit.scale,
+    left: rotated ? width - fit.top : fit.left,
+    top: rotated ? fit.left : fit.top,
+  };
 }
 interface TileProps {
   item: Item;
   corners: Corners;
   primary?: boolean;
-  mobile: boolean;
   selected: boolean;
   enabled?: boolean;
   tabIndex?: number;
@@ -61,15 +66,14 @@ function Tile({
   item,
   corners,
   primary,
-  mobile,
   selected,
   enabled = true,
   tabIndex,
   choose,
   onKeyDown,
 }: TileProps) {
-  const width = mobile ? (primary ? 96 : 182) : primary ? 195 : 112;
-  const height = mobile ? 72 : primary ? 122 : 98;
+  const width = primary ? 195 : 112;
+  const height = primary ? 122 : 98;
   const { x, y, transform } = project(corners, width, height);
   const [tl, tr, br, bl] = corners;
   // Follow the slant of the surface without shearing the contents.
@@ -89,7 +93,11 @@ function Tile({
         onKeyDown={onKeyDown}
         onClick={() => choose(item.id)}
         style={{ width, height, transform }}
-      />
+      >
+        {quickActions.some((action) => action.id === item.id) && (
+          <span aria-hidden="true" className="pin" />
+        )}
+      </button>
       <span aria-hidden="true" className="caption" style={alignment}>
         <Glyph name={item.icon} />
         <span className="tile-label">{item.label}</span>
@@ -98,21 +106,29 @@ function Tile({
   );
 }
 
+const quickActions = [
+  { id: "002", label: "Planner", icon: "planner" },
+  { id: "050", label: "Reports", icon: "reports" },
+] as const satisfies readonly (Item & { id: ModuleId })[];
+
 function Menu({
   items,
-  mobile,
+  compact,
+  rotated,
   reduced,
   selected,
   choose,
 }: {
   items: Item[];
-  mobile: boolean;
+  compact: boolean;
+  rotated: boolean;
   reduced: boolean;
   selected: string;
   choose: (id: string) => void;
 }) {
-  const pitch = mobile ? 80 : 108;
-  const viewport = pitch * (mobile ? 3 : 5);
+  const pitch = 108;
+  const viewportHeight = 578;
+  const viewport = pitch * 5;
   const layout = geometry(items.length, {
     step: pitch,
     viewport,
@@ -122,8 +138,9 @@ function Menu({
   const { hidden } = layout;
   const { position, motion, scroll, handlers, jump } = useScroll(
     hidden,
-    mobile ? viewport : 628,
+    viewportHeight,
     reduced,
+    rotated,
   );
   const tiles = sample(items, layout, position);
   const active =
@@ -136,51 +153,83 @@ function Menu({
       ?.focus({ preventScroll: true });
     setFocus(undefined);
   }, [focus, handlers.ref]);
+  function focusModule(index: number) {
+    jump(reveal(index, (1 - motion.target) * hidden, pitch, viewport));
+    setFocus(items[index]?.id);
+  }
   function navigate(e: KeyboardEvent, index: number) {
     const next = nextIndex(e.key, index, items.length);
     if (next === undefined) return;
     e.preventDefault();
-    jump(reveal(next, (1 - motion.target) * hidden, pitch, viewport));
-    setFocus(items[next]?.id);
+    focusModule(next);
   }
   return (
-    <nav aria-label="Modules" className="modules">
-      {([-1, 1] as const).map((direction) => (
-        <button
-          type="button"
-          key={direction}
-          className={direction < 0 ? "step up" : "step down"}
-          aria-label={direction < 0 ? "Scroll up" : "Scroll down"}
-          disabled={!hidden || !motion.canScroll(direction)}
-          onClick={() => scroll(pitch * direction)}
-        >
-          <span className="chevron" />
-        </button>
-      ))}
-      <div className="viewport" {...handlers}>
-        {items.length === 0 && <p className="empty-menu">Enable modules in Settings</p>}
-        {tiles.map(({ entry, index, column, y, visible }) => {
-          const item = items[index];
-          if (!item) return null;
-          const corners = mobile
-            ? rectangle(4 + column * 192, y - 36, 182, 72)
-            : menuCorners(y / pitch - 0.5, column);
+    <>
+      <nav aria-label="Module shortcuts" className="quick-actions">
+        {quickActions.map(({ id, label, icon }) => {
+          const index = items.findIndex((item) => item.id === id);
           return (
-            <Tile
-              key={entry.id}
-              item={item}
-              corners={corners}
-              mobile={mobile}
-              selected={selected === entry.id}
-              enabled={visible}
-              tabIndex={entry === active?.entry ? 0 : -1}
-              choose={choose}
-              onKeyDown={(event) => navigate(event, index)}
-            />
+            <button
+              key={id}
+              type="button"
+              className={icon}
+              disabled={index < 0}
+              title={index < 0 ? "Enable this module in Settings" : items[index]?.label}
+              onClick={() => {
+                choose(id);
+                focusModule(index);
+              }}
+            >
+              <span>
+                <Glyph name={icon} />
+                {label}
+              </span>
+            </button>
           );
         })}
-      </div>
-    </nav>
+      </nav>
+      <nav aria-label="Modules" className="modules">
+        {([-1, 1] as const).map((direction) => (
+          <button
+            type="button"
+            key={direction}
+            className={direction < 0 ? "step up" : "step down"}
+            aria-label={direction < 0 ? "Scroll up" : "Scroll down"}
+            disabled={!hidden || !motion.canScroll(direction)}
+            onClick={(event) => {
+              scroll(pitch * direction);
+              if (!motion.canScroll(direction) && event.currentTarget.matches(":focus-visible")) {
+                const index = direction < 0 ? 0 : items.length - 1;
+                jump(direction < 0 ? 0 : hidden);
+                setFocus(items[index]?.id);
+              }
+            }}
+          >
+            <span className="chevron" />
+          </button>
+        ))}
+        <div className="viewport" style={{ height: viewportHeight }} {...handlers}>
+          {items.length === 0 && <p className="empty-menu">Enable modules in Settings</p>}
+          {tiles.map(({ entry, index, column, y, visible }) => {
+            const item = items[index];
+            if (!item) return null;
+            const corners = menuCorners(y / pitch - 0.5, column, compact);
+            return (
+              <Tile
+                key={entry.id}
+                item={item}
+                corners={corners}
+                selected={selected === entry.id}
+                enabled={visible}
+                tabIndex={entry === active?.entry ? 0 : -1}
+                choose={choose}
+                onKeyDown={(event) => navigate(event, index)}
+              />
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }
 
@@ -205,6 +254,9 @@ function Clock() {
   }, []);
   return (
     <time className="clock" dateTime={now.toISOString()}>
+      <small>
+        Kuala Lumpur <b>UTC+8</b>
+      </small>
       <strong>{timeFormat.format(now)}</strong>
       <span>{dayFormat.format(now)}</span>
     </time>
@@ -214,9 +266,10 @@ function Clock() {
 export function Hud({ defaults }: { defaults: Preferences }) {
   const [settings, apply] = useState(defaults);
   const [editing, edit] = useState(false);
+  const settingsButton = useRef<HTMLButtonElement>(null);
   const items = visibleModules(settings.modules);
   function applySettings(next: typeof settings) {
-    if (next.modules.some((entry) => entry.id === selected && !entry.enabled)) choose("repos");
+    if (next.modules.some((entry) => entry.id === selected && !entry.enabled)) choose("hub");
     apply(next);
   }
   function launch(id: string) {
@@ -224,8 +277,8 @@ export function Hud({ defaults }: { defaults: Preferences }) {
     openExternal(settings.links[id]);
   }
 
-  const [{ scale, top, left, mobile }, resize] = useState(dimensions);
-  const [selected, choose] = useState("repos");
+  const [{ scale, top, left, compact, rotated, screenWidth }, resize] = useState(dimensions);
+  const [selected, choose] = useState("hub");
   const stage = useRef<HTMLDivElement>(null);
   const reduced =
     useSyncExternalStore(watchMotion, () => reducedMotion.matches) || settings.reduceMotion;
@@ -237,60 +290,72 @@ export function Hud({ defaults }: { defaults: Preferences }) {
     return () => window.removeEventListener("resize", update);
   }, []);
   function tilt(x = 0, y = 0) {
-    if (stage.current) stage.current.style.rotate = cameraRotation(y * -2, x * 3);
+    if (stage.current) stage.current.style.rotate = cameraRotation(y * -0.65, x * 1.1);
   }
   useEffect(() => {
-    if ((reduced || mobile) && stage.current) stage.current.style.rotate = "none";
-  }, [reduced, mobile]);
+    if ((reduced || compact || rotated) && stage.current) stage.current.style.rotate = "none";
+  }, [reduced, compact, rotated]);
   return (
     <main
-      className={mobile ? "hud compact" : "hud"}
+      className={compact ? "hud compact" : "hud"}
+      data-rotated={rotated}
       aria-label="Endfield Private"
       data-reduced={reduced}
-      style={{ height: mobile ? `max(100dvh, ${scale * 905}px)` : "100dvh" }}
       onPointerMove={(event) => {
-        if (event.pointerType !== "mouse" || mobile || reduced || editing || event.buttons) return;
+        if (
+          event.pointerType !== "mouse" ||
+          compact ||
+          rotated ||
+          reduced ||
+          editing ||
+          event.buttons
+        )
+          return;
         tilt(event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5);
       }}
       onPointerLeave={() => tilt()}
     >
-      <div className="scene" style={{ left, top, transform: `scale(${scale})` }}>
+      <div
+        className="scene"
+        style={
+          {
+            left,
+            top,
+            "--screen-width": `${screenWidth}px`,
+            transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
+          } as CSSProperties
+        }
+      >
         <div
           className="stage"
           ref={stage}
           style={{ transition: reduced ? "none" : `rotate 160ms ${cameraTiming}` }}
         >
           <Instrument />
-          {!mobile && (
-            <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
-              <defs>
-                <pattern
-                  id="stripe"
-                  width="5"
-                  height="5"
-                  patternUnits="userSpaceOnUse"
-                  patternTransform="rotate(45)"
-                >
-                  <path stroke="#faf9ec" strokeWidth="2.5" d="M0 0V5" />
-                </pattern>
-              </defs>
-              <g stroke="url(#stripe)" strokeWidth="12">
-                <path d="M345 331L426 371M291 471L380 490M233 605L364 609M300 752L399 747" />
-              </g>
-              <g stroke="#d8d8cb" opacity=".43">
-                <ellipse cx="795" cy="570" rx="727" ry="655" transform="rotate(-3 795 570)" />
-                <path d="M275 174L334 120M1062 249L1149 335M139 963L252 997" />
-              </g>
-              <g stroke="#f8df4e" strokeWidth="2">
-                <circle cx="334" cy="120" r="5" />
-                <circle cx="252" cy="997" r="6" />
-              </g>
-            </svg>
-          )}
+          <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
+            <g className="wires" stroke="#e3e5eb" strokeWidth="1.4" opacity=".78" fill="none">
+              {[-6, -2, 2, 6].map((y) => (
+                <path
+                  key={y}
+                  transform={`translate(0 ${y})`}
+                  d="M309 314L395 350L416 353M253 451L341 481L364 481M226 607L326 594L364 597M261 732L352 747L414 747"
+                />
+              ))}
+            </g>
+            <g stroke="#d8d8cb" opacity=".43">
+              <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
+              <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
+            </g>
+            <g stroke="#f8df4e" strokeWidth="2">
+              <circle cx="338" cy="139" r="5" />
+              <circle cx="220" cy="1003" r="6" />
+            </g>
+          </svg>
           <div className="utilities">
             {(["settings", "mail"] as const).map((icon) => (
               <button
                 key={icon}
+                ref={icon === "settings" ? settingsButton : undefined}
                 className="utility"
                 type="button"
                 aria-label={icon === "mail" ? "Gmail" : "Settings"}
@@ -305,9 +370,7 @@ export function Hud({ defaults }: { defaults: Preferences }) {
           <Clock />
           <nav aria-label="Shortcuts">
             {shortcuts.map((item, index) => {
-              const corners = mobile
-                ? rectangle(16 + index * 101, 486, 96, 72)
-                : primaryCorners[index];
+              const corners = primaryCorners[index];
               return (
                 corners && (
                   <Tile
@@ -315,7 +378,6 @@ export function Hud({ defaults }: { defaults: Preferences }) {
                     key={item.id}
                     item={item}
                     corners={corners}
-                    mobile={mobile}
                     selected={selected === item.id}
                     choose={launch}
                   />
@@ -323,21 +385,43 @@ export function Hud({ defaults }: { defaults: Preferences }) {
               );
             })}
           </nav>
+          <div className="wordmark" aria-hidden="true">
+            ENDFIELD<small>HUD</small>
+          </div>
           <div className="profile">
             <Avatar image={settings.avatar} />
             <strong title={settings.name}>{settings.name}</strong>
+            <svg aria-hidden="true" className="profile-mark" viewBox="0 0 52 52">
+              <path fill="#080f14" d="M2 14L26 0L50 14V39L26 52L2 39Z" />
+              <path
+                stroke="currentColor"
+                strokeWidth="4"
+                fill="none"
+                d="M13 36V16L22 21V41M23 13L31 18V36M32 10L40 15V31"
+              />
+            </svg>
           </div>
           <Menu
-            key={String(mobile) + items.map((item) => item.id).join(",")}
+            key={items.map((item) => item.id).join(",")}
             items={items}
-            mobile={mobile}
+            compact={compact}
+            rotated={rotated}
             reduced={reduced}
             selected={selected}
             choose={choose}
           />
         </div>
       </div>
-      {editing && <Settings value={settings} onApply={applySettings} onClose={() => edit(false)} />}
+      {editing && (
+        <Settings
+          value={settings}
+          onApply={applySettings}
+          onClose={() => {
+            edit(false);
+            settingsButton.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
     </main>
   );
 }

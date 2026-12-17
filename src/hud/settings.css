@@ -30,11 +30,12 @@
 }
 .settings {
   width: min(640px, 95vw);
-  background: #1c1e20;
+  background: #1b1c21;
+  font-family: inherit;
   color: #f4f3ee;
   padding: 0;
   border: 1px solid #71716d;
-  border-top: 4px solid #ffe153;
+  border-top: 4px solid var(--accent);
   border-radius: 5px;
   box-shadow: 0 25px 85px #000b;
   color-scheme: dark;
@@ -76,7 +77,7 @@
 .settings h3 {
   margin: 25px 0 13px;
   font-size: 14px;
-  color: #ffe153;
+  color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -87,7 +88,7 @@
   border: 1px solid #555853;
   padding: 9px 16px;
   border-radius: 3px;
-  min-height: 40px;
+  min-height: 44px;
   cursor: pointer;
 }
 .settings :where(header) button {
@@ -111,8 +112,8 @@
   border-radius: 0;
 }
 .sections button[aria-pressed="true"] {
-  border-color: #ffe153;
-  color: #ffe153;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .settings-body {
   min-height: 0;
@@ -136,10 +137,10 @@
   height: 92px;
   background: repeating-linear-gradient(45deg, #bfc0bb 0 1px, #dbdcd6 1px 5px);
   color: #434748;
-  border: 2px solid #ffe563;
+  border: 2px solid #5bcada;
 }
 .settings input {
-  accent-color: #ffe153;
+  accent-color: var(--accent);
   user-select: text;
 }
 .settings input:is([type="url"], [type="text"]) {
@@ -163,7 +164,7 @@
 }
 .settings input::file-selector-button {
   margin-right: 10px;
-  min-height: 34px;
+  min-height: 44px;
   padding: 6px 10px;
 }
 .settings input[type="checkbox"] {
@@ -194,7 +195,11 @@
 }
 .order li {
   padding: 5px 0;
+  scroll-margin-block: 6px;
   border-bottom: 1px solid #414345;
+}
+.order li:focus-within {
+  background: #79edff12;
 }
 .order label {
   flex: 1;
@@ -208,7 +213,7 @@
 .settings .order button {
   padding: 7px 12px;
   font-size: 19px;
-  min-width: 42px;
+  min-width: 44px;
 }
 .settings footer {
   background: #242628;
@@ -218,7 +223,7 @@
   margin-right: auto;
 }
 .settings button[type="submit"] {
-  background: #ffe153;
+  background: var(--accent);
   color: #161819;
   font-weight: 700;
   min-width: 92px;
@@ -238,7 +243,7 @@
   text-decoration: underline;
 }
 .settings :is(button, input):focus-visible {
-  outline: 2px solid #ffe153;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 @media (max-width: 540px) {

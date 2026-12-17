@@ -48,34 +48,54 @@ test("report anchors, responsive fit and projected hit testing", async ({ page }
     [3440, 1440],
     [1180, 820],
     [1024, 768],
+    [768, 1024],
     [390, 844],
+    [320, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const compact = width === 390;
-    await expect(page.locator(".surface:enabled")).toHaveCount(compact ? 10 : 14);
+    const rotated = width < height;
+    await expect(page.locator(".surface:enabled")).toHaveCount(14);
     await expect
       .poll(() => page.locator(".hud").evaluate((node) => node.clientHeight))
       .toBe(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    // Wait for the React resize commit, not just the CSS viewport update.
-    await expect
-      .poll(() =>
-        page.locator(".scene").evaluate((node) => {
-          const box = node.getBoundingClientRect();
-          return Math.round(box.left + box.width / 2);
-        }),
-      )
-      .toBe(width / 2);
-    await expect
-      .poll(() =>
-        page.locator(".scene").evaluate((node) => Math.round(node.getBoundingClientRect().width)),
-      )
-      .toBe(compact ? width : Math.round(1536 * fitStage(width, height).scale));
-    const buttons = await hitTargets(page);
-    expect(buttons.filter((button) => !button.hit)).toEqual([]);
-    if (!compact) {
+    await expect(page.locator(".hud")).toHaveAttribute("data-rotated", String(rotated));
+    if (rotated) {
+      const buttons = await hitTargets(page);
+      expect(buttons.filter((button) => !button.hit)).toEqual([]);
+      expect(buttons[0]?.y).toBeLessThan(buttons[4]?.y ?? 0);
+      expect(buttons[0]?.x).toBeGreaterThan(buttons[3]?.x ?? 0);
+      for (const button of await page.locator(".hud button:enabled").all()) {
+        const box = await button.boundingBox();
+        expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+        expect(
+          await button.evaluate((node) => {
+            const rect = node.getBoundingClientRect();
+            return node.contains(
+              document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+            );
+          }),
+        ).toBe(true);
+      }
+    } else {
+      // Wait for the React resize commit, not just the CSS viewport update.
+      await expect
+        .poll(() =>
+          page.locator(".scene").evaluate((node) => {
+            const box = node.getBoundingClientRect();
+            return Math.round(box.left + box.width / 2);
+          }),
+        )
+        .toBe(width / 2);
+      await expect
+        .poll(() =>
+          page.locator(".scene").evaluate((node) => Math.round(node.getBoundingClientRect().width)),
+        )
+        .toBe(Math.round(1536 * fitStage(width, height).scale));
+      const buttons = await hitTargets(page);
+      expect(buttons.filter((button) => !button.hit)).toEqual([]);
       const { scale, left, top } = fitStage(width, height);
-      const first = await page.locator('[data-id="repos"]').boundingBox();
+      const first = await page.locator('[data-id="hub"]').boundingBox();
       if (!first) throw Error("Missing shortcut");
       expect((first.x - left) / scale).toBeCloseTo(126, 0);
       expect((first.y - top) / scale).toBeCloseTo(271, 0);
@@ -129,6 +149,34 @@ test("selection follows the approved order to the single final tile", async ({ p
   await expect(finalTile).toBeFocused();
   await expect(page.locator(".stage")).toHaveCSS("rotate", "none");
 });
+test("the two rim actions follow module order and availability", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const planner = button("Planner");
+  const reports = button("Reports");
+  await expect(page.locator(".primary .tile-label")).toHaveText([
+    "MicroHub",
+    "GitHub Repos",
+    "YouTube",
+    "Spotify",
+  ]);
+  await reports.click();
+  await expect(button("Usage ledger")).toBeFocused();
+  await expect(button("Usage ledger")).toHaveAttribute("aria-pressed", "true");
+  await planner.click();
+  await expect(button("Tasks")).toBeFocused();
+  await expect(button("Tasks")).toHaveAttribute("aria-pressed", "true");
+  await button("Settings").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /Modules/ }).click();
+  await button("Move Usage ledger down").click();
+  await dialog.getByRole("checkbox", { name: /Tasks/ }).uncheck();
+  await button("Apply").click();
+  await expect(planner).toBeDisabled();
+  await reports.click();
+  await expect(button("Usage ledger")).toBeFocused();
+  await expect(button("Usage ledger")).toHaveAttribute("aria-pressed", "true");
+});
 test("pointer tilt preserves hit targets and the selected edge", async ({ page }) => {
   await page.mouse.move(120, 130);
   await expect(page.locator(".stage")).not.toHaveCSS("rotate", "none");
@@ -141,7 +189,35 @@ test("pointer tilt preserves hit targets and the selected edge", async ({ page }
 
 test.describe("portrait selection", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
+  test("a clockwise swipe scrolls the same list across orientation changes", async ({ page }) => {
+    const session = await page.context().newCDPSession(page);
+    const tile = page.getByRole("button", { name: "Milestones" });
+    const box = await tile.boundingBox();
+    if (!box) throw Error("Missing tile");
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (const dx of [10, 30, 53]) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + dx, y }],
+      });
+    }
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(page.getByRole("button", { name: "D1 console" })).toBeEnabled();
+    await expect(tile).toHaveAttribute("aria-pressed", "false");
+    await tile.tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator(".hud")).toHaveAttribute("data-rotated", "false");
+    await expect(tile).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "D1 console" })).toBeEnabled();
+    expect((await hitTargets(page)).filter((button) => !button.hit)).toEqual([]);
+  });
   test("tap targets stay aligned after menu movement", async ({ page }) => {
+    await page.getByRole("button", { name: "Reports", exact: true }).tap();
+    await expect(page.getByRole("button", { name: "Usage ledger" })).toBeFocused();
+    await page.getByRole("button", { name: "Planner", exact: true }).tap();
+    await expect(page.getByRole("button", { name: "Tasks", exact: true })).toBeFocused();
     await page.getByRole("button", { name: "Scroll down" }).tap();
     const item = page.getByRole("button", { name: "Milestones" });
     await item.tap();

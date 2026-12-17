@@ -60,6 +60,10 @@ test("portrait module controls reorder and hide items", async ({ page }, info) =
   await dialog.getByRole("button", { name: /Modules/ }).click();
   if (process.env.HUD_CAPTURE) await page.screenshot({ path: info.outputPath("modules.png") });
   await dialog.getByRole("button", { name: "Move Quick notes up" }).click();
+  await expect(dialog.getByRole("button", { name: "Move Quick notes down" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Move Quick notes down" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Move Quick notes up" }).click();
   await dialog.getByRole("checkbox", { name: /Focus timer/ }).uncheck();
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".secondary button").first()).toHaveAccessibleName("Quick notes");

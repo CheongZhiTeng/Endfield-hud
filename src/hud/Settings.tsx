@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { destination, destinations, moduleLabel, type Preferences } from "./registry";
 
 export function Avatar({ image }: { image?: string }) {
@@ -8,10 +8,22 @@ export function Avatar({ image }: { image?: string }) {
         <img alt="" src={image} />
       ) : (
         <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path fill="#142227" d="M0 0H100V100H0Z" />
+          <path fill="#237a82" d="M0 0H60L0 68ZM100 42V100H45Z" />
           <path
-            fill="currentColor"
-            d="M48 14a19 19 0 1 1 0 38 19 19 0 1 1 0-38M12 94V83Q12 58 48 58T85 83V94Z"
+            fill="#0a1116"
+            d="M0 100L9 82L30 73L16 58L13 30L29 8L69 5L89 22L84 62L67 75L94 84L100 100Z"
           />
+          <path fill="#62747b" d="M10 100L18 86L37 76L52 89L68 75L90 90L95 100Z" />
+          <path fill="#d5deda" d="M17 38L21 22L34 11L67 10L83 23L86 36L69 30L41 31L28 46Z" />
+          <path fill="#f9f5df" d="M32 24L41 12L65 12L78 23L60 20Z" />
+          <path fill="#819298" d="M18 36L21 25L33 23L28 39ZM40 60L58 65L79 55L72 70L57 80L42 71Z" />
+          <path fill="#2c393e" d="M29 46L44 34L80 33L71 52L51 59L34 54Z" />
+          <path fill="#6ffaff" d="M39 43L78 37L73 45L52 50Z" />
+          <path fill="#effffd" d="M50 43L71 40L63 44L52 46Z" />
+          <path fill="#e7b338" d="M17 40L26 36L30 58L23 61ZM62 84L79 74L83 78L69 89Z" />
+          <path fill="#e9eae3" d="M17 84L29 78L42 100H27ZM83 82L88 86L81 100H71Z" />
+          <path fill="#172427" d="M51 68L68 64L63 70L54 72Z" />
         </svg>
       )}
     </span>
@@ -83,10 +95,22 @@ export function Settings({ value, onApply, onClose }: Props) {
       setBusy(false);
     }
   }
+  const moved = useRef<{ id: string; delta: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    const { id, delta } = moved.current;
+    moved.current = null;
+    const row = dialog.current?.querySelector(`[data-module="${id}"]`);
+    const buttons = row?.querySelectorAll<HTMLButtonElement>("button:enabled");
+    const target = delta < 0 ? buttons?.[0] : buttons?.[buttons.length - 1];
+    target?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  });
   function move(index: number, delta: number) {
     const next = modules.slice();
     const [current] = next.splice(index, 1);
     if (!current) return;
+    moved.current = { id: current.id, delta };
     next.splice(index + delta, 0, current);
     setDraft({ ...draft, modules: next });
   }
@@ -140,7 +164,7 @@ export function Settings({ value, onApply, onClose }: Props) {
               {modules.map(({ id, enabled }, index) => {
                 const label = moduleLabel(id);
                 return (
-                  <li key={id}>
+                  <li key={id} data-module={id}>
                     <label>
                       <input
                         type="checkbox"
