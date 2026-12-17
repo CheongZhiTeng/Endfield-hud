@@ -95,6 +95,10 @@ function curve(axis: 0 | 1, row: number) {
   };
 }
 
+export function rowCenterX(row: number) {
+  return curve(0, row).value;
+}
+
 export function pairAt(row: number, column: number) {
   const x = curve(0, row),
     y = curve(1, row);

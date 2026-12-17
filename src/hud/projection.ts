@@ -1,4 +1,4 @@
-import { pairAt } from "../navigation/layout";
+import { rowCenterX } from "../navigation/layout";
 
 type Point = readonly [number, number];
 export type Corners = readonly [Point, Point, Point, Point];
@@ -31,28 +31,11 @@ export const primaryCorners: readonly Corners[] = [
   ],
 ];
 
-export function menuCorners(row: number, column: number, compact: boolean): Corners {
-  function edge(t: number): [Point, Point] {
-    const left = pairAt(t, 0),
-      right = pairAt(t, 1);
-    // Soften the tangential skew for wider, upright two-line labels.
-    const midX = (left.x + right.x) / 2;
-    const centre = 1370 + (midX - 1370) * 0.72 + (column ? 65 : -65);
-    const midY = compact ? 369 + t * 114 : (left.y + right.y) / 2;
-    const height = midY - (column ? 3 : -3);
-    return [
-      [centre - 61, height + 2.8],
-      [centre + 61, height - 2.8],
-    ];
-  }
-  const [tl, tr] = edge(row - 0.46);
-  const [bl, br] = edge(row + 0.46);
-  return [
-    [tl[0] - 1110, tl[1] - 310],
-    [tr[0] - 1110, tr[1] - 310],
-    [br[0] - 1110, br[1] - 310],
-    [bl[0] - 1110, bl[1] - 310],
-  ];
+// Only the row centre follows the arc. Translate both cards as rigid rectangles.
+export function menuPosition(row: number, column: number, compact: boolean) {
+  const x = 260 + (rowCenterX(row) - 1370) * 0.72 + (column ? 65 : -65);
+  const y = compact ? 59 + row * 114 : 56 + row * 110;
+  return { transform: `translate3d(${x}px, ${y}px, 0)` };
 }
 
 // Homography from a local rectangle to a convex quadrilateral. Only the

@@ -169,7 +169,7 @@
   justify-content: center;
   flex-direction: column;
   gap: 5px;
-  transform: translate(-50%, -50%) rotate(-1deg);
+  transform: translate(-50%, -50%);
   color: #101114;
   text-align: center;
   font-size: 23px;
@@ -180,16 +180,23 @@
   width: 51px;
   height: 51px;
   flex: none;
+}
+.primary .glyph {
   translate: calc(var(--slant) * -11px) 0;
 }
 .primary .caption {
+  transform: translate(-50%, -50%) rotate(-1deg);
   letter-spacing: -0.04em;
   white-space: nowrap;
+}
+.tile-group {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 .tile-group:has(button:hover),
 .tile-group:has(button:focus-visible),
 .tile-group:has(button[aria-pressed="true"]) {
-  position: relative;
   z-index: 2;
 }
 .pin {
@@ -208,7 +215,13 @@
   z-index: 1;
 }
 .secondary .surface {
+  width: 122px;
+  height: 100px;
+  transform: translate(-50%, -50%);
   border-radius: 7px;
+}
+.compact .secondary .surface {
+  height: 110px;
 }
 .secondary .surface::before {
   border-radius: 5px;
@@ -306,7 +319,6 @@
   z-index: 3;
   width: 112px;
   height: 68px;
-  transform: skewX(-6deg) rotate(-1deg);
   display: grid;
   place-items: center;
   color: #101116;
@@ -634,6 +646,7 @@
   letter-spacing: -0.8px;
 }
 .compact .primary .caption {
+  transform: translate(-50%, -50%) rotate(-1deg);
   font-size: 25px;
 }
 .compact .quick-actions {
@@ -643,9 +656,6 @@
 }
 .compact .wordmark {
   top: 865px;
-}
-.caption .tile-label {
-  translate: calc(var(--slant) * 19px) 0;
 }
 
 .primary .tile-label {

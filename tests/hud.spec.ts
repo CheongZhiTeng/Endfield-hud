@@ -243,3 +243,33 @@ test("the instrument has a blank face at desktop and portrait sizes", async ({ p
     await expect(page.locator(".instrument")).toHaveCSS("pointer-events", "none");
   }
 });
+test("module cards translate along the curve without shearing during a scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 960 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const tile = page.getByRole("button", { name: "Focus timer" });
+  const measure = () =>
+    tile.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const transform = new DOMMatrix(getComputedStyle(node).transform);
+      return {
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        skewX: transform.c,
+        skewY: transform.b,
+      };
+    });
+  const start = await measure();
+  await page.locator(".viewport").hover();
+  await page.mouse.wheel(0, 54);
+  await expect.poll(async () => (await measure()).y).toBeLessThan(start.y - 40);
+  const middle = await measure();
+  expect(middle.x).toBeLessThan(start.x);
+  expect(middle.y).toBeGreaterThan(start.y - 70);
+  expect(middle).toMatchObject({ width: start.width, height: start.height, skewX: 0, skewY: 0 });
+  await tile.click();
+  await expect(tile).toHaveAttribute("aria-pressed", "true");
+});

@@ -13,7 +13,7 @@ import { fitStage, geometry, sample } from "../navigation/layout";
 import { useScroll } from "../navigation/useScroll";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
-import { type Corners, menuCorners, primaryCorners, project } from "./projection";
+import { type Corners, menuPosition, primaryCorners, project } from "./projection";
 import {
   type Item,
   type ModuleId,
@@ -52,10 +52,22 @@ function dimensions() {
     top: rotated ? fit.left : fit.top,
   };
 }
+function shortcutStyles(corners: Corners) {
+  const width = 195;
+  const height = 122;
+  const { x, y, transform } = project(corners, width, height);
+  const [tl, tr, br, bl] = corners;
+  const slope = (br[0] + bl[0] - tl[0] - tr[0]) / (br[1] + bl[1] - tl[1] - tr[1]);
+  return {
+    surface: { width, height, transform },
+    caption: { left: x, top: y, "--slant": slope } as CSSProperties,
+  };
+}
+
 interface TileProps {
   item: Item;
-  corners: Corners;
-  primary?: boolean;
+  corners?: Corners;
+  position?: CSSProperties;
   selected: boolean;
   enabled?: boolean;
   tabIndex?: number;
@@ -65,40 +77,34 @@ interface TileProps {
 function Tile({
   item,
   corners,
-  primary,
+  position,
   selected,
   enabled = true,
   tabIndex,
   choose,
   onKeyDown,
 }: TileProps) {
-  const width = primary ? 195 : 112;
-  const height = primary ? 122 : 98;
-  const { x, y, transform } = project(corners, width, height);
-  const [tl, tr, br, bl] = corners;
-  // Follow the slant of the surface without shearing the contents.
-  const slope = (br[0] + bl[0] - tl[0] - tr[0]) / (br[1] + bl[1] - tl[1] - tr[1]);
-  const alignment = { left: x, top: y, "--slant": slope } as CSSProperties;
+  const shortcut = corners && shortcutStyles(corners);
   return (
-    <div className={`tile-group ${primary ? "primary" : "secondary"}`}>
+    <div className={`tile-group ${shortcut ? "primary" : "secondary"}`} style={position}>
       <button
         type="button"
         className="surface"
         data-id={item.id}
         aria-label={item.label}
         aria-pressed={selected}
-        title={primary ? undefined : "Module preview"}
+        title={shortcut ? undefined : "Module preview"}
         disabled={!enabled}
         tabIndex={tabIndex}
         onKeyDown={onKeyDown}
         onClick={() => choose(item.id)}
-        style={{ width, height, transform }}
+        style={shortcut?.surface}
       >
         {quickActions.some((action) => action.id === item.id) && (
           <span aria-hidden="true" className="pin" />
         )}
       </button>
-      <span aria-hidden="true" className="caption" style={alignment}>
+      <span aria-hidden="true" className="caption" style={shortcut?.caption}>
         <Glyph name={item.icon} />
         <span className="tile-label">{item.label}</span>
       </span>
@@ -213,12 +219,11 @@ function Menu({
           {tiles.map(({ entry, index, column, y, visible }) => {
             const item = items[index];
             if (!item) return null;
-            const corners = menuCorners(y / pitch - 0.5, column, compact);
             return (
               <Tile
                 key={entry.id}
                 item={item}
-                corners={corners}
+                position={menuPosition(y / pitch - 0.5, column, compact)}
                 selected={selected === entry.id}
                 enabled={visible}
                 tabIndex={entry === active?.entry ? 0 : -1}
@@ -374,7 +379,6 @@ export function Hud({ defaults }: { defaults: Preferences }) {
               return (
                 corners && (
                   <Tile
-                    primary
                     key={item.id}
                     item={item}
                     corners={corners}
