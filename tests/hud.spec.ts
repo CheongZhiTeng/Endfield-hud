@@ -127,19 +127,30 @@ test("selection follows the approved order to the single final tile", async ({ p
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Tasks", exact: true }).click();
   const seen = new Set<string>();
-  const down = page.getByRole("button", { name: "Scroll down" });
+  await expect(page.getByRole("button", { name: /^Scroll (up|down)$/ })).toHaveCount(0);
+  const viewport = page.locator(".viewport");
+  await viewport.hover();
+  const row = await viewport.evaluate(
+    (node) => (108 * node.getBoundingClientRect().height) / node.clientHeight,
+  );
   for (let step = 0; step <= 9; step++) {
     const visible = await hitTargets(page);
     for (const button of visible.slice(4)) {
       expect(button.hit).toBe(true);
       if (button.id) seen.add(button.id);
     }
-    if (step < 9) await down.click();
+    if (step < 9) {
+      await page.mouse.wheel(0, row);
+      await expect(page.locator(".secondary button:enabled").first()).not.toHaveAttribute(
+        "data-id",
+        visible[4]?.id ?? "",
+      );
+    }
   }
   expect([...seen].join(",")).toBe(
     "002,003,004,005,008,031,037,038,041,042,044,046,049,050,051,056,059,060,058,072,071,073,074,095,092,093,096",
   );
-  await expect(down).toBeDisabled();
+  await expect(viewport).toHaveAttribute("data-fade-bottom", "false");
   const finalTile = page.getByRole("button", { name: "Passkey directory" });
   await finalTile.click();
   await expect(finalTile).toHaveAttribute("aria-pressed", "true");
@@ -218,8 +229,26 @@ test.describe("portrait selection", () => {
     await expect(page.getByRole("button", { name: "Usage ledger" })).toBeFocused();
     await page.getByRole("button", { name: "Planner", exact: true }).tap();
     await expect(page.getByRole("button", { name: "Tasks", exact: true })).toBeFocused();
-    await page.getByRole("button", { name: "Scroll down" }).tap();
-    const item = page.getByRole("button", { name: "Milestones" });
+    const session = await page.context().newCDPSession(page);
+    const viewport = page.locator(".viewport");
+    const box = await viewport.boundingBox();
+    if (!box) throw Error("Missing module menu");
+    const y = box.y + box.height / 2;
+    for (let swipe = 0; swipe < 3; swipe++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: box.x + 20, y }],
+      });
+      for (const fraction of [0.15, 0.35, 0.55, 0.8]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: box.x + box.width * fraction, y }],
+        });
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+    await expect(viewport).toHaveAttribute("data-fade-bottom", "false");
+    const item = page.getByRole("button", { name: "Passkey directory" });
     await item.tap();
     await expect(item).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "GitHub Repos" })).toHaveAttribute(

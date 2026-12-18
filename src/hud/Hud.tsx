@@ -142,12 +142,7 @@ function Menu({
     depths: [0, 0, 0, 0, 0, 0, 0, 0],
   });
   const { hidden } = layout;
-  const { position, motion, scroll, handlers, jump } = useScroll(
-    hidden,
-    viewportHeight,
-    reduced,
-    rotated,
-  );
+  const { position, motion, handlers, jump } = useScroll(hidden, viewportHeight, reduced, rotated);
   const tiles = sample(items, layout, position);
   const active =
     tiles.find((t) => t.visible && t.entry.id === selected) ?? tiles.find((t) => t.visible);
@@ -195,26 +190,13 @@ function Menu({
         })}
       </nav>
       <nav aria-label="Modules" className="modules">
-        {([-1, 1] as const).map((direction) => (
-          <button
-            type="button"
-            key={direction}
-            className={direction < 0 ? "step up" : "step down"}
-            aria-label={direction < 0 ? "Scroll up" : "Scroll down"}
-            disabled={!hidden || !motion.canScroll(direction)}
-            onClick={(event) => {
-              scroll(pitch * direction);
-              if (!motion.canScroll(direction) && event.currentTarget.matches(":focus-visible")) {
-                const index = direction < 0 ? 0 : items.length - 1;
-                jump(direction < 0 ? 0 : hidden);
-                setFocus(items[index]?.id);
-              }
-            }}
-          >
-            <span className="chevron" />
-          </button>
-        ))}
-        <div className="viewport" style={{ height: viewportHeight }} {...handlers}>
+        <div
+          className="viewport"
+          style={{ height: viewportHeight }}
+          data-fade-top={hidden > 0 && position < 1}
+          data-fade-bottom={hidden > 0 && position > 0}
+          {...handlers}
+        >
           {items.length === 0 && <p className="empty-menu">Enable modules in Settings</p>}
           {tiles.map(({ entry, index, column, y, visible }) => {
             const item = items[index];

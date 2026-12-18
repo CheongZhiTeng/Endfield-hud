@@ -247,7 +247,7 @@
 .tile-group .surface[aria-pressed="true"]::before {
   box-shadow: inset 0 0 12px #ffee734d;
 }
-.hud :is(.utility, .step, .surface):focus-visible {
+.hud :is(.utility, .surface):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -287,10 +287,10 @@
   --bottom-edge: black;
   mask-image: linear-gradient(to bottom, var(--top-edge), black 4%, black 96%, var(--bottom-edge));
 }
-.up:enabled ~ .viewport {
+.viewport[data-fade-top="true"] {
   --top-edge: transparent;
 }
-.down:enabled ~ .viewport {
+.viewport[data-fade-bottom="true"] {
   --bottom-edge: transparent;
 }
 .hud[data-rotated="true"] .viewport {
@@ -302,64 +302,15 @@
   position: absolute;
   height: 2px;
   width: 248px;
-  left: 78px;
+  left: 101px;
   background: linear-gradient(90deg, transparent, #c3c4c392 25% 75%, transparent);
   pointer-events: none;
 }
 .modules::before {
   top: -18px;
-  left: 101px;
 }
 .modules::after {
-  bottom: -90px;
-}
-.modules .step {
-  position: absolute;
-  bottom: -76px;
-  z-index: 3;
-  width: 112px;
-  height: 68px;
-  display: grid;
-  place-items: center;
-  color: #101116;
-  border: 2px solid #414244;
-  border-radius: 9px;
-  background: linear-gradient(#f4f3f1, #bababb);
-  box-shadow:
-    inset 0 0 0 2px #fff8,
-    0 3px 0 #5d5e61,
-    0 6px 9px #000b;
-}
-.compact .step {
-  height: 110px;
-  bottom: -116px;
-}
-.step.up {
-  left: 86px;
-}
-.step.down {
-  left: 204px;
-}
-.step .chevron {
-  display: block;
-  width: 20px;
-  height: 20px;
-  border: solid currentColor;
-  border-width: 0 5px 5px 0;
-  transform: translateY(-4px) rotate(45deg);
-}
-.step.up .chevron {
-  transform: translateY(4px) rotate(225deg);
-}
-.step:disabled {
-  opacity: 0.52;
-  cursor: default;
-}
-.modules .step:enabled:hover {
-  filter: brightness(1.15);
-}
-.modules .step:enabled:active {
-  background: var(--accent);
+  bottom: -18px;
 }
 .utility:is(:hover, :focus-visible, [aria-pressed="true"]) {
   color: var(--accent);
@@ -637,9 +588,6 @@
 }
 .compact .modules {
   top: 262px;
-}
-.compact .modules::after {
-  bottom: -121px;
 }
 .compact .secondary .caption {
   font-size: 17px;
