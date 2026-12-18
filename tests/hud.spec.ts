@@ -27,6 +27,7 @@ async function hitTargets(page: Page) {
   );
 }
 test("report anchors, responsive fit and projected hit testing", async ({ page }, testInfo) => {
+  await expect(page.locator(".hud")).toHaveAttribute("data-intro", "false");
   const primary = [
     [260, 337],
     [194, 469],
@@ -258,13 +259,17 @@ test.describe("portrait selection", () => {
   });
 });
 
-test("the instrument has a blank face at desktop and portrait sizes", async ({ page }) => {
+test("the player sits above a non-interactive instrument at desktop and portrait sizes", async ({
+  page,
+}) => {
   for (const [width, height] of [
     [1536, 960],
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect(page.locator(".dial-face")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Choose audio" })).toBeVisible();
+    await expect(page.locator(".console .album img")).toHaveJSProperty("complete", true);
     await expect(page.locator(".instrument")).toHaveText("");
     await expect(page.locator(".instrument").locator("button, a, iframe, img, canvas")).toHaveCount(
       0,

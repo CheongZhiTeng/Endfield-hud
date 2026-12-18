@@ -1,16 +1,18 @@
 import {
   type CSSProperties,
   type KeyboardEvent,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { cameraRotation, cameraTiming } from "../navigation/camera";
 import { nextIndex, reveal } from "../navigation/input";
 import { fitStage, geometry, sample } from "../navigation/layout";
 import { useScroll } from "../navigation/useScroll";
+import { ConsolePanel } from "./ConsolePanel";
+import { type Display, defaults as displayDefaults, displayStore, useObjectUrl } from "./display";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
 import { type Corners, menuPosition, primaryCorners, project } from "./projection";
@@ -23,8 +25,10 @@ import {
   visibleModules,
 } from "./registry";
 import { Avatar, Settings } from "./Settings";
+import { useCamera } from "./useCamera";
 import "./hud.css";
 import "./settings.css";
+import "./motion.css";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function watchMotion(callback: () => void) {
@@ -144,6 +148,18 @@ function Menu({
   const { hidden } = layout;
   const { position, motion, handlers, jump } = useScroll(hidden, viewportHeight, reduced, rotated);
   const tiles = sample(items, layout, position);
+  const activeRow = Math.floor(items.findIndex((item) => item.id === selected) / 2);
+  const indicator =
+    activeRow < 0
+      ? undefined
+      : Math.max(-28, Math.min(28, (activeRow - ((1 - position) * hidden) / pitch - 2) * 12));
+  const menuRef = handlers.ref;
+  useLayoutEffect(() => {
+    if (indicator !== undefined)
+      menuRef.current
+        ?.closest<HTMLElement>(".stage")
+        ?.style.setProperty("--bearing", `${indicator}deg`);
+  }, [indicator, menuRef]);
   const active =
     tiles.find((t) => t.visible && t.entry.id === selected) ?? tiles.find((t) => t.visible);
   const [focus, setFocus] = useState<string>();
@@ -205,7 +221,12 @@ function Menu({
               <Tile
                 key={entry.id}
                 item={item}
-                position={menuPosition(y / pitch - 0.5, column, compact)}
+                position={
+                  {
+                    ...menuPosition(y / pitch - 0.5, column, compact),
+                    "--row": Math.floor(index / 2),
+                  } as CSSProperties
+                }
                 selected={selected === entry.id}
                 enabled={visible}
                 tabIndex={entry === active?.entry ? 0 : -1}
@@ -251,16 +272,38 @@ function Clock() {
 }
 
 export function Hud({ defaults }: { defaults: Preferences }) {
+  const [loaded, setLoaded] = useState<Display>();
+  useEffect(() => {
+    const fallback = () => setLoaded({ ...displayDefaults, reduceMotion: defaults.reduceMotion });
+    const timer = setTimeout(fallback, 500);
+    displayStore()
+      .then((value) => setLoaded((current) => current ?? value), fallback)
+      .finally(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
+  }, [defaults]);
+  return loaded ? <Dashboard defaults={defaults} loaded={loaded} /> : null;
+}
+
+function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Display }) {
+  const [display, setDisplay] = useState(loaded);
+  const [preview, setPreview] = useState<Display>();
+  const appearance = preview ?? display;
+  const wallpaper = useObjectUrl(appearance.wallpaper);
+  const [hidden, setHidden] = useState(document.hidden);
+  const [intro, setIntro] = useState(loaded.opening);
+  const [pulse, setPulse] = useState(0);
   const [settings, apply] = useState(defaults);
   const [editing, edit] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const items = visibleModules(settings.modules);
-  function applySettings(next: typeof settings) {
+  function applySettings(next: typeof settings, appearance: Display) {
+    setDisplay(appearance);
     if (next.modules.some((entry) => entry.id === selected && !entry.enabled)) choose("hub");
     apply(next);
   }
   function launch(id: string) {
     choose(id);
+    setPulse((p) => p + 1);
     openExternal(settings.links[id]);
   }
 
@@ -268,7 +311,44 @@ export function Hud({ defaults }: { defaults: Preferences }) {
   const [selected, choose] = useState("hub");
   const stage = useRef<HTMLDivElement>(null);
   const reduced =
-    useSyncExternalStore(watchMotion, () => reducedMotion.matches) || settings.reduceMotion;
+    useSyncExternalStore(watchMotion, () => reducedMotion.matches) ||
+    appearance.reduceMotion ||
+    !appearance.animation;
+  const module = items.find((item) => item.id === selected);
+  useCamera(stage, reduced || hidden || compact || rotated, editing, appearance);
+  useEffect(() => {
+    if (reduced) setIntro(false);
+    const end = setTimeout(() => setIntro(false), 850);
+    return () => clearTimeout(end);
+  }, [reduced]);
+  const home = useCallback(() => {
+    choose("hub");
+    stage.current
+      ?.querySelector<HTMLButtonElement>(".primary button")
+      ?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    function visibility() {
+      setHidden(document.hidden);
+    }
+    function onEscape(e: globalThis.KeyboardEvent) {
+      if (!editing && module && e.key === "Escape") home();
+    }
+    document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [editing, module, home]);
+  const shortcutIndex = shortcuts.findIndex((item) => item.id === selected);
+  useLayoutEffect(() => {
+    if (!module)
+      stage.current?.style.setProperty(
+        "--bearing",
+        `${shortcutIndex < 0 ? -132 : -158 - shortcutIndex * 15}deg`,
+      );
+  }, [module, shortcutIndex]);
   useEffect(() => {
     function update() {
       resize(dimensions());
@@ -276,32 +356,32 @@ export function Hud({ defaults }: { defaults: Preferences }) {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
-  function tilt(x = 0, y = 0) {
-    if (stage.current) stage.current.style.rotate = cameraRotation(y * -0.65, x * 1.1);
-  }
-  useEffect(() => {
-    if ((reduced || compact || rotated) && stage.current) stage.current.style.rotate = "none";
-  }, [reduced, compact, rotated]);
   return (
     <main
       className={compact ? "hud compact" : "hud"}
       data-rotated={rotated}
       aria-label="Endfield Private"
       data-reduced={reduced}
-      onPointerMove={(event) => {
-        if (
-          event.pointerType !== "mouse" ||
-          compact ||
-          rotated ||
-          reduced ||
-          editing ||
-          event.buttons
-        )
-          return;
-        tilt(event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5);
-      }}
-      onPointerLeave={() => tilt()}
+      data-intro={intro && !reduced}
+      data-ambient={appearance.ambient && !reduced && !hidden}
+      data-hidden={hidden}
+      onPointerDownCapture={() => setIntro(false)}
+      onKeyDownCapture={() => setIntro(false)}
+      onWheelCapture={() => setIntro(false)}
+      style={
+        {
+          "--intensity": appearance.animation / 100,
+          "--brightness": appearance.brightness / 100,
+          "--blur": `${appearance.blur}px`,
+        } as CSSProperties
+      }
     >
+      <div
+        className="wallpaper"
+        data-custom={!!wallpaper}
+        aria-hidden="true"
+        style={wallpaper ? { backgroundImage: `url(${wallpaper})` } : undefined}
+      />
       <div
         className="scene"
         style={
@@ -313,13 +393,27 @@ export function Hud({ defaults }: { defaults: Preferences }) {
           } as CSSProperties
         }
       >
-        <div
-          className="stage"
-          ref={stage}
-          style={{ transition: reduced ? "none" : `rotate 160ms ${cameraTiming}` }}
-        >
+        <div className="stage" ref={stage}>
           <Instrument />
+          <ConsolePanel module={module} home={home} reduced={reduced} />
           <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
+            {pulse > 0 && shortcutIndex >= 0 && (
+              <path
+                key={pulse}
+                className="pulse"
+                stroke="var(--accent)"
+                strokeWidth="4"
+                pathLength="1"
+                d={
+                  [
+                    "M309 314L395 350L416 353",
+                    "M253 451L341 481L364 481",
+                    "M226 607L326 594L364 597",
+                    "M261 732L352 747L414 747",
+                  ][shortcutIndex]
+                }
+              />
+            )}
             <g className="wires" stroke="#e3e5eb" strokeWidth="1.4" opacity=".78" fill="none">
               {[-6, -2, 2, 6].map((y) => (
                 <path
@@ -354,7 +448,7 @@ export function Hud({ defaults }: { defaults: Preferences }) {
               </button>
             ))}
           </div>
-          <Clock />
+
           <nav aria-label="Shortcuts">
             {shortcuts.map((item, index) => {
               const corners = primaryCorners[index];
@@ -364,6 +458,7 @@ export function Hud({ defaults }: { defaults: Preferences }) {
                     key={item.id}
                     item={item}
                     corners={corners}
+                    position={{ "--row": index } as CSSProperties}
                     selected={selected === item.id}
                     choose={launch}
                   />
@@ -397,12 +492,16 @@ export function Hud({ defaults }: { defaults: Preferences }) {
             choose={choose}
           />
         </div>
+        <Clock />
       </div>
       {editing && (
         <Settings
+          display={display}
+          preview={setPreview}
           value={settings}
           onApply={applySettings}
           onClose={() => {
+            setPreview(undefined);
             edit(false);
             settingsButton.current?.focus({ preventScroll: true });
           }}

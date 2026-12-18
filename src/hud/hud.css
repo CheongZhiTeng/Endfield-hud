@@ -8,40 +8,11 @@
   --focus: #79edff;
   font-family: "Arial", "Liberation Sans", sans-serif;
   color: #f7f7f4;
-  background:
-    radial-gradient(ellipse 19% 19% at 27% 3%, #b9631d72, transparent),
-    radial-gradient(ellipse 39% 38% at 12% 98%, #34396b73, transparent),
-    radial-gradient(ellipse 34% 42% at 85% 85%, #72551338, transparent),
-    radial-gradient(ellipse at 50% 50%, #25262a, #0b0c10 72%, #050507);
+  background: #020305;
 }
 .hud,
 .hud * {
   box-sizing: border-box;
-}
-.hud::before,
-.hud::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.hud::before {
-  background:
-    linear-gradient(
-      106deg,
-      transparent 17%,
-      #ece8dd10 17% 23%,
-      transparent 23% 73%,
-      #bbb7ab0c 73% 81%,
-      transparent 81%
-    ),
-    linear-gradient(0deg, #0006 8%, transparent 9% 73%, #0004 74% 78%, transparent 79%);
-  filter: blur(13px);
-}
-.hud::after {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='174' height='174'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.25' d='M0 0H174V174H0Z'/%3E%3C/svg%3E");
-  opacity: 0.14;
-  z-index: 10;
 }
 .hud button {
   font: inherit;

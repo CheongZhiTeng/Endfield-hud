@@ -100,3 +100,33 @@ export function openExternal(raw: string | undefined) {
   const url = destination(raw);
   if (url) window.open(url, "_blank", "noopener,noreferrer");
 }
+
+export const descriptions: Record<ModuleId, string> = {
+  "002": "Track due dates and completion.",
+  "003": "Save searchable plain text.",
+  "004": "Count down study intervals.",
+  "005": "Group saved HTTPS links.",
+  "008": "Mark daily repetitions.",
+  "031": "Open assigned GitHub issues.",
+  "037": "Open a chosen branch history.",
+  "038": "Open repository milestone progress.",
+  "041": "Open zone record management.",
+  "042": "Flag manually entered renewal deadlines.",
+  "044": "Open database management.",
+  "046": "Document subdomain destinations.",
+  "049": "Check release readiness.",
+  "050": "Compare entered usage to plan caps.",
+  "051": "Open Google Drive files.",
+  "056": "Open coursework home.",
+  "059": "Open map search.",
+  "060": "Open photo library.",
+  "058": "Open language translator.",
+  "072": "Sort entered launch dates.",
+  "071": "Open official announcements.",
+  "073": "Track backlog and completion.",
+  "074": "Compare settings by device.",
+  "095": "Open Google Security Checkup.",
+  "092": "Evaluate basic arithmetic locally.",
+  "093": "Encode a validated public link locally.",
+  "096": "Index services with enrolled keys.",
+};

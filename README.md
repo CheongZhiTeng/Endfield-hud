@@ -1,12 +1,18 @@
 # Endfield Private
 
-Phase 3 provides the local HUD at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The 24-hour clock uses Asia/Kuala_Lumpur.
+The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The 24-hour clock uses Asia/Kuala_Lumpur.
 
-Use **Settings → Profile & links** to change the display name, choose a raster avatar, reduce motion or edit an HTTPS destination. The default avatar is neutral. The preview accepts JPEG, PNG or WebP up to 128 KiB and 512 × 512, decodes it locally and crops the centre to 160 × 160. **Apply** uses page memory. **Cancel** and Escape discard the draft. Reload restores defaults. D1 persistence, authenticated image handling and session controls belong to later phases.
+Use **Settings → Profile & links** to change the display name, choose a raster avatar, reduce motion or edit an HTTPS destination. The default avatar is neutral. The preview accepts JPEG, PNG or WebP up to 128 KiB and 512 × 512, decodes it locally and crops the centre to 160 × 160. **Apply** keeps the profile and links in page memory. **Cancel** and Escape discard the draft. D1 persistence, authenticated image handling and session controls belong to later phases.
 
-**Settings → Modules** controls visibility and row-major order for the 27 approved entries in `src/hud/registry.ts`. The two-column menu virtualizes offscreen rows. Right-hand tiles support selection and navigation. Their individual tools and integrations belong to Phase 7. Portrait mode stacks the instrument, profile, shortcuts and menu.
+**Settings → Modules** controls visibility and row-major order for the 27 approved entries in `src/hud/registry.ts`. The two-column menu virtualizes offscreen rows. Use the mouse wheel, a swipe or the keyboard. The rectangular buttons move along an arc. Each selection displays a preview in the dial. The actual tools and integrations belong to Phase 7. The entire HUD turns clockwise 90° in portrait mode.
 
-The owner chose a blank centre for Phase 4. The HUD retains the surrounding circular bezel and an empty dark face. Phase 5 covers Workers, D1, Passkey authentication and private sessions.
+**Music player** is the centre panel. Choose one or more local audio files, then press Play. The playlist lasts until reload. Audio continues while viewing other modules. Escape or the Music player button returns to the controls. The cover is an original SVG. No audio is bundled or uploaded.
+
+**Settings → Display** previews wallpaper brightness and blur, motion, parallax and perspective. Choose a JPEG, PNG or WebP up to 12 MB. The browser scales the longest edge to at most 3840 px. Apply saves these appearance choices in local IndexedDB. Restore display defaults and apply to delete the wallpaper. The browser’s reduced-motion preference overrides animation settings.
+
+The entrance takes 850 ms and accepts immediate keyboard, wheel or pointer input. On desktop the camera dampens pointer movement with elapsed time and stops updating at rest. Animated ticks and markers are separate from the main rim. The display stays still during touch navigation. The top clock stays level for readability.
+
+The GitHub Pages demo uses sample destinations and a demo identity. Phase 5 covers Workers, D1, Passkey authentication and private sessions.
 
 ## Local development
 
@@ -40,7 +46,7 @@ Reviewed 2026-12-13. The engineering report and the inspected [EndfieldHUD main 
 | windows/core/source_watch_layout.cpp, DesktopNavigationLayout::sample and apply | src/navigation/layout.ts translates normalized top = 1, pool bounds, modulo assignment and depth. The web pool uses two columns, no content padding and one overscan row on either side. An odd final row has one button. React keys follow entry IDs. |
 | windows/core/motion.hpp and motion.cpp, DesktopScrollMotion, ModuleTransitionStyle, DesignEasing | motion.ts adapts the analytic spring, velocity, time cap, wheel and gesture limits, direct drag, reduced motion and easing. Regression values come from windows/tests/motion_tests.cpp. Browser wheel momentum arrives as wheel events. |
 | windows/app/source_watch_session.cpp, scroll, scrollDirection, scrollIndicatorAt | useScroll.ts and input.ts adapt hit testing to clipped DOM controls, pointer capture, wheel units and keyboard focus. The five-pixel drag threshold and 16-pixel line unit are web defaults. |
-| windows/core/source_camera.cpp, GyroMotion and SourceCamera::eulerQuaternion | camera.ts composes yaw and pitch with zero roll. CSS interpolates the rotation with quadratic ease-out on the hit-tested surface. Lab tilt duration of 160 ms is provisional. |
+| windows/core/source_camera.cpp, GyroMotion and SourceCamera::eulerQuaternion | camera.ts composes yaw and pitch with zero roll. The live HUD interpolates on the hit-tested surface in useCamera.ts with a 62 ms time constant. The lab retains the original ease-out. |
 | windows/core/source_button_motion.cpp, AnimatorBinding::fromTransitions and VisibilityClock::clipTime | CSS hover and selected states are independent. The report's 120 ms hover estimate is provisional. No animation clips imported. |
 | windows/native/source_graphics.cpp, layer_text_layout.cpp and module_registration.cpp, SourceGraphics, PaintedTextLayout::viewport and moduleRegistrationMesh | Replace native blend, stencil, text and bounds with DOM clipping and transforms. The instrument uses a segmented SVG rim, projected CSS surfaces and a separate caption layer. |
 | windows/core/watch_runtime_input.cpp, WatchRuntimeInput::releaseSetupJSON | Native resource loading omitted. The lab uses typed, locally generated entries. The personal HUD reads the ordered, validated registry in src/hud/registry.ts. |
@@ -50,11 +56,11 @@ Reviewed 2026-12-13. The engineering report and the inspected [EndfieldHUD main 
 
 ## Visual and asset evidence
 
-Report p. 4 supplies the frame calibration. fitStage removes the top 96 pixels of the 1536 × 1152 reference and fits a 1536 × 960 active strip. pairAt uses the five estimated midpoint anchors and 120-pixel pair spacing. Cubic Hermite interpolation and the lab's compact view are web adaptations. The standalone 10030.webp and personal concept were unavailable. The [motion reference at 00:17](https://youtu.be/57s2QyOL4Mk?t=17) returned HTTP 403 in the build environment. Video timing remains unverified.
+Report p. 4 supplies the frame calibration. fitStage removes the top 96 pixels of the 1536 × 1152 reference and fits a 1536 × 960 active strip. pairAt uses the five estimated midpoint anchors and 120-pixel pair spacing. Cubic Hermite interpolation and the lab's compact view are web adaptations. The standalone 10030.webp and personal concept were unavailable. The [motion reference at 00:17](https://youtu.be/57s2QyOL4Mk?t=17) returned HTTP 403 in the build environment. The later 41-second user video informed the entrance sequence, perspective and central panel changes. The motion durations are web adaptations.
 
 ### Phase 2 measurements
 
-The first shortcut projects to the four corners in report section 04. The other three use estimated outlines from the embedded image. Each right-hand tile samples the curve at the top and bottom of its row. The projected button itself receives input. Caption offsets follow the slope without distorting the glyphs.
+The first shortcut projects to the four corners in report section 04. The other three use estimated outlines from the embedded image. The right-hand tile centres follow the interpolated curve. The projected button itself receives input. Caption offsets follow the slope without distorting the glyphs.
 
 Run `HUD_CAPTURE=1 npm run test:e2e` to capture the eight layouts and settings views under `test-results/`. Chromium checks the first shortcut bounds, four shortcut centres and five pair midpoints against the 1536-wide reference. The maximum centre deviation measured on 2026-12-13 was 6.85 reference pixels across seven landscape sizes. This measurement covers the sampled centres only. The custom portrait layout is checked separately at 390 × 844. Touch checks use Chromium emulation. The PDF image is used for comparison only.
 

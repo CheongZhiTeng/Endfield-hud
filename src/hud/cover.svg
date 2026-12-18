@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 360" fill="none">
+  <title>Transmission lines above a mountain valley at sunset</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#233345"/><stop offset=".27" stop-color="#778894"/>
+      <stop offset=".49" stop-color="#ffcd86"/><stop offset=".69" stop-color="#ee753d"/><stop offset="1" stop-color="#131925"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2=".15" y2="1">
+      <stop stop-color="#333d56"/><stop offset="1" stop-color="#efae6f"/>
+    </linearGradient>
+    <radialGradient id="glare">
+      <stop stop-color="#fff6b3"/><stop offset=".45" stop-color="#ffbd5b" stop-opacity=".8"/><stop offset="1" stop-color="#ff7832" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence baseFrequency=".73" numOctaves="3" stitchTiles="stitch"/></filter>
+    <g id="mast" stroke="currentColor">
+      <path d="M-16 0L-5 -81L-3 -121L0 -145L4 -121L6 -81L17 0M-11 -38L9 -62H-8L11 -38H-11L14 -17H-13L16 0H-16L11 -38M-8 -62L6 -80H-6L8 -62M-6 -81L5 -103L-4 -121H4L-5 -102L6 -81M-4 -104H5" stroke-width="2"/>
+      <path d="M-30 -85H30L5 -94H-5ZM-23 -106H24L4 -113H-4ZM-14 -127H14L0 -134Z" fill="currentColor"/>
+      <path d="M-28 -85v6M28 -85v6M-21 -106v6M21 -106v6M-12 -127v6M12 -127v6" stroke-width="3"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H400V360H0Z"/>
+  <g stroke="#e1efff" opacity=".45">
+    <circle cx="222" cy="172" r="141" stroke-width=".6"/>
+    <circle cx="222" cy="172" r="135" stroke-dasharray="1 6" stroke-width="2"/>
+    <path d="M-10 111L300 65M243 86L400 63M42 111L140 96M23 144H376M221 12V112" stroke-width=".5"/>
+    <path d="M217 31H227M79 169V178M362 169V178"/>
+  </g>
+  <circle cx="222" cy="172" r="130" fill="url(#glare)"/>
+  <circle cx="222" cy="172" r="54" fill="#fffad2"/>
+  <path fill="#fff8db" opacity=".52" d="M0 150L113 143H157L244 145L93 147ZM400 122L321 123L277 127H400ZM363 155H232L312 158Z"/>
+  <path fill="url(#ridge)" d="M0 145L17 149L20 146L39 162L52 164L68 150L77 155L82 152L91 162L111 176L127 170L141 164L152 178L163 180L169 191L191 202L203 195L214 200L256 181L263 168L270 165L274 158L293 171L305 168L333 145L353 152L381 126L400 123V280H0Z"/>
+  <path fill="#ffe1b6" opacity=".74" d="M67 150L91 180L69 164L63 167ZM141 164L153 178L163 180L174 195L152 183L147 176L141 178ZM274 158L266 184L254 189L265 168ZM333 145L308 176L313 164Z"/>
+  <path fill="#9f7471" d="M0 192L43 156L76 191L95 199L103 197L121 211L159 209L169 217L203 226L231 210L258 206L291 194L319 168L342 172L387 150L400 150V250H0Z"/>
+  <path fill="#ffd195" d="M20 225H364L178 232Z"/>
+  <path fill="#595364" d="M0 180L48 197L65 214L73 210L87 219L119 224L145 239L207 249L242 240L254 236L271 238L313 217L355 216L400 185V283H0Z"/>
+  <path fill="#ffbc73" opacity=".63" d="M84 254L305 243L240 264Z"/>
+  <use href="#mast" transform="translate(238 253) scale(.34)" color="#524554"/>
+  <use href="#mast" transform="translate(278 248) scale(.57)" color="#3f3746"/>
+  <g stroke="#241f2b" stroke-width="1.1">
+    <path d="M-10 43Q52 105 92 110Q197 231 266 190Q241 221 231 219M-10 52Q55 109 134 110Q219 219 290 190L245 219M-10 84Q33 131 82 138Q205 246 262 203L232 226M-10 93Q74 156 145 138Q227 232 294 203L244 226M-10 112Q40 163 74 165Q200 264 259 215M-10 127Q65 183 154 165Q221 249 297 215"/>
+  </g>
+  <path fill="#29293a" d="M0 188L26 198L45 207L53 223L101 244L129 247L139 251L151 250L192 270L225 282L256 268L308 237L359 203L400 200V360H0Z"/>
+  <use href="#mast" transform="translate(114 271) scale(1.32)" color="#141a28"/>
+  <path fill="#101520" d="M0 199L54 234L94 240L131 257L154 270L199 278L232 302L287 281L336 239L354 235L364 215L400 196V360H0Z"/>
+  <path d="M163 272L190 279L201 286L220 288L259 311" stroke="#dd9763" stroke-width="2"/>
+  <g fill="#0c111b"><path d="M302 280L338 242L345 243V186H351V232H357V156H366V229L386 210V168H395V202L400 197V360H0V311Z"/>
+    <path d="M349 193H399V199H349ZM340 214H387V218H340Z"/>
+  </g>
+  <g fill="#ffbc3d"><circle cx="114" cy="79" r="1.8"/><circle cx="361" cy="154" r="2"/><path d="M357 204H362V206H357ZM366 204H374V206H366ZM382 182H390V184H382Z"/></g>
+  <path d="M0 0H400V360H0Z" filter="url(#grain)" opacity=".14" style="mix-blend-mode:overlay"/>
+  <g fill="#f7f7e9">
+    <path d="M19 33L29 15H35L25 33ZM29 33L39 15H45L35 33ZM39 33L47 20L55 33Z"/>
+    <path d="M323 23H374V24H323ZM370 19H379V28H370ZM20 52V58H21V52ZM20 62V68H21V62ZM20 72V78H21V72Z"/>
+  </g>
+</svg>

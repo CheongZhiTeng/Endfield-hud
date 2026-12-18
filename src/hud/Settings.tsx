@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DisplayControls } from "./DisplayControls";
+import { type Display, displayStore } from "./display";
 import { destination, destinations, moduleLabel, type Preferences } from "./registry";
 
 export function Avatar({ image }: { image?: string }) {
@@ -66,14 +68,22 @@ async function cropAvatar(file: File) {
 
 interface Props {
   value: Preferences;
-  onApply: (settings: Preferences) => void;
+  display: Display;
+  preview: (value: Display) => void;
+  onApply: (settings: Preferences, display: Display) => void;
   onClose: () => void;
 }
-export function Settings({ value, onApply, onClose }: Props) {
+export function Settings({ value, display, preview, onApply, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(value);
-  const [showModules, setShowModules] = useState(false);
+  const [tab, setTab] = useState("profile");
+  const [appearance, setAppearance] = useState(display);
+  function updateAppearance(next: Display) {
+    setAppearance(next);
+    preview(next);
+  }
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [avatarError, setAvatarError] = useState(false);
   const { modules, links } = draft;
@@ -114,11 +124,11 @@ export function Settings({ value, onApply, onClose }: Props) {
     next.splice(index + delta, 0, current);
     setDraft({ ...draft, modules: next });
   }
-  function save() {
+  async function save() {
     if (busy) return;
     const name = draft.name.trim();
     if (!name) {
-      setShowModules(false);
+      setTab("profile");
       setError("Enter a display name.");
       return;
     }
@@ -126,17 +136,39 @@ export function Settings({ value, onApply, onClose }: Props) {
     for (const { id, label } of destinations) {
       const url = destination(links[id]);
       if (!url) {
-        setShowModules(false);
+        setTab("profile");
         setError(`Enter an HTTPS URL without embedded credentials for ${label}.`);
         return;
       }
       checked[id] = url;
     }
-    onApply({ ...draft, name, links: checked });
+    if (appearance !== display) {
+      setBusy(true);
+      setSaving(true);
+      try {
+        await displayStore(appearance);
+      } catch {
+        setError("Cannot save display settings. Check browser storage or cancel.");
+        return;
+      } finally {
+        setSaving(false);
+        setBusy(false);
+      }
+    }
+    onApply({ ...draft, name, links: checked, reduceMotion: appearance.reduceMotion }, appearance);
     dialog.current?.close();
   }
   return (
-    <dialog ref={dialog} className="settings" aria-labelledby="settings-title" onClose={onClose}>
+    <dialog
+      ref={dialog}
+      data-display={tab === "display"}
+      className="settings"
+      aria-labelledby="settings-title"
+      onCancel={(e) => {
+        if (saving) e.preventDefault();
+      }}
+      onClose={onClose}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -146,20 +178,50 @@ export function Settings({ value, onApply, onClose }: Props) {
       >
         <header>
           <h2 id="settings-title">Settings</h2>
-          <button type="button" aria-label="Close settings" onClick={() => dialog.current?.close()}>
+          <button
+            type="button"
+            disabled={saving}
+            aria-label="Close settings"
+            onClick={() => dialog.current?.close()}
+          >
             ×
           </button>
         </header>
         <div className="sections">
-          <button type="button" aria-pressed={!showModules} onClick={() => setShowModules(false)}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={tab === "profile"}
+            onClick={() => setTab("profile")}
+          >
             Profile &amp; links
           </button>
-          <button type="button" aria-pressed={showModules} onClick={() => setShowModules(true)}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={tab === "modules"}
+            onClick={() => setTab("modules")}
+          >
             Modules ({modules.filter((m) => m.enabled).length})
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={tab === "display"}
+            onClick={() => setTab("display")}
+          >
+            Display
+          </button>
         </div>
-        <div className="settings-body" key={String(showModules)}>
-          {showModules ? (
+        <div className="settings-body" key={tab}>
+          {tab === "display" ? (
+            <DisplayControls
+              value={appearance}
+              change={updateAppearance}
+              busy={busy}
+              setBusy={setBusy}
+            />
+          ) : tab === "modules" ? (
             <ol className="order">
               {modules.map(({ id, enabled }, index) => {
                 const label = moduleLabel(id);
@@ -244,8 +306,10 @@ export function Settings({ value, onApply, onClose }: Props) {
               <label className="motion">
                 <input
                   type="checkbox"
-                  checked={draft.reduceMotion}
-                  onChange={(e) => setDraft({ ...draft, reduceMotion: e.target.checked })}
+                  checked={appearance.reduceMotion}
+                  onChange={(e) =>
+                    updateAppearance({ ...appearance, reduceMotion: e.target.checked })
+                  }
                 />
                 Reduce motion
               </label>
@@ -270,8 +334,8 @@ export function Settings({ value, onApply, onClose }: Props) {
         </div>
         {error && <p role="alert">{error}</p>}
         <footer>
-          <span>Changes last until reload.</span>
-          <button type="button" onClick={() => dialog.current?.close()}>
+          <span>Display is saved locally. Other changes last until reload.</span>
+          <button type="button" disabled={saving} onClick={() => dialog.current?.close()}>
             Cancel
           </button>
           <button type="submit" disabled={busy}>

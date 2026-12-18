@@ -1,0 +1,234 @@
+.hud {
+  --ease: cubic-bezier(0.18, 0.72, 0.26, 1);
+}
+.wallpaper {
+  position: absolute;
+  inset: -60px;
+  background:
+    radial-gradient(ellipse 23% 29% at 24% 2%, #ff982d, transparent),
+    radial-gradient(ellipse 43% 55% at 12% 98%, #8183ce, transparent),
+    radial-gradient(ellipse 34% 42% at 85% 85%, #b88c36, transparent),
+    radial-gradient(ellipse at 50% 50%, #858894, #242732 72%, #131417);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--brightness);
+  pointer-events: none;
+}
+.hud[data-rotated="true"] .wallpaper {
+  inset: 50% auto auto 50%;
+  width: calc(100dvh + 120px);
+  height: calc(100vw + 120px);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.wallpaper[data-custom="true"] {
+  filter: blur(var(--blur));
+}
+.hud[data-reduced="false"]:not(.compact) :is(.stage, .console, .instrument, .wallpaper) {
+  will-change: transform;
+}
+.housing {
+  mask-image: radial-gradient(closest-side, transparent 84%, black 85%);
+}
+.dial-face {
+  background:
+    radial-gradient(ellipse at 68% 65%, #30363d69, transparent 61%),
+    linear-gradient(145deg, #111216b8, #20232a75 49%, #15161bb5);
+}
+.dial-face::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3 1px, transparent 1.6px) center / 34px 34px;
+  opacity: 0.36;
+}
+.bearing,
+.orbit,
+.tick-track,
+.scanner,
+.segments {
+  transform-origin: 0 0;
+  transform-box: view-box;
+}
+.bearing {
+  rotate: var(--bearing, -158deg);
+  transition: rotate 0.3s var(--ease);
+}
+.scanner {
+  opacity: 0;
+}
+.hud[data-ambient="true"] .orbit {
+  animation: rotation 82s linear infinite;
+}
+.hud[data-ambient="true"] .tick-track {
+  /* A 0.2-degree step moves a tick by 1.4 design pixels. Use a
+     half of that to avoid repainting the entire dial for every tiny angular change. */
+  animation: rotation 180s steps(3600) reverse infinite;
+}
+.hud[data-ambient="true"] .scanner {
+  animation:
+    rotation 14s linear infinite,
+    sweep 7s linear infinite;
+}
+@keyframes rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sweep {
+  0%,
+  18%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+  34% {
+    opacity: var(--intensity);
+  }
+}
+.pulse {
+  stroke-dasharray: 0.36 1.2;
+  opacity: 0;
+  animation: signal 0.45s ease-out;
+}
+@keyframes signal {
+  from {
+    stroke-dashoffset: 0.36;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.tile-group {
+  transition:
+    translate 0.12s,
+    scale 80ms;
+}
+.primary:nth-child(1) {
+  transform-origin: 260px 337px;
+}
+.primary:nth-child(2) {
+  transform-origin: 194px 469px;
+}
+.primary:nth-child(3) {
+  transform-origin: 165px 610px;
+}
+.primary:nth-child(4) {
+  transform-origin: 190px 744px;
+}
+@media (hover: hover) {
+  .tile-group:where(:has(.surface:hover:enabled)) {
+    translate: 0 calc(-3px * var(--intensity));
+  }
+}
+.tile-group:where(:has(.surface:active:enabled)) {
+  scale: calc(1 - 0.04 * var(--intensity));
+  translate: 0 1px;
+}
+.tile-group .surface[aria-pressed="true"]::after {
+  animation: lock 0.3s var(--ease);
+}
+@keyframes lock {
+  from {
+    scale: 0.85;
+    border-color: #ffff00;
+  }
+  to {
+    scale: 1;
+  }
+}
+.hud[data-intro="true"] .wallpaper {
+  animation: darken 0.18s ease-out;
+}
+.hud[data-intro="true"] .instrument {
+  animation: assemble 0.38s 0.1s var(--ease) backwards;
+}
+.hud[data-intro="true"] .segments {
+  animation: draw-arc 0.36s 0.22s var(--ease) backwards;
+}
+.hud[data-intro="true"] .tick-track path {
+  animation: illuminate 0.18s calc(0.22s + var(--tick) * 4ms) backwards;
+}
+.hud[data-intro="true"] .traces {
+  animation: reveal 0.24s 0.32s backwards;
+}
+.hud[data-intro="true"] .tile-group {
+  --from: 50px;
+  animation: arrive 0.19s calc(0.38s + var(--row, 0) * 45ms) var(--ease) backwards;
+}
+.hud[data-intro="true"] .primary {
+  --from: -50px;
+}
+.hud[data-intro="true"] .console {
+  animation: panel-in 0.28s 0.5s var(--ease) backwards;
+}
+.hud[data-intro="true"] :is(.profile, .quick-actions, .wordmark, .clock, .utilities) {
+  animation: dock 0.24s 0.6s var(--ease) backwards;
+}
+@keyframes darken {
+  from {
+    opacity: 0.9;
+  }
+}
+@keyframes assemble {
+  from {
+    scale: 0.16;
+    opacity: 0;
+  }
+  65% {
+    opacity: 1;
+  }
+}
+@keyframes draw-arc {
+  from {
+    stroke-dasharray: 0 900;
+    rotate: -22deg;
+  }
+  to {
+    stroke-dasharray: 380 900;
+    rotate: 0deg;
+  }
+}
+@keyframes illuminate {
+  from {
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: calc(var(--from) * var(--intensity)) 0;
+  }
+}
+@keyframes dock {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+.hud[data-reduced="true"] *,
+.hud[data-reduced="true"] *::after,
+.hud[data-reduced="true"] *::before {
+  /* biome-ignore lint/complexity/noImportantStyles: Reduced motion overrides every component animation. */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: Also cover focus and hover states. */
+  transition: none !important;
+}
+.hud[data-reduced="true"] .tile-group {
+  translate: none;
+  scale: 1;
+}
+.hud[data-hidden="true"] * {
+  /* biome-ignore lint/complexity/noImportantStyles: Pause all timelines when hidden. */
+  animation-play-state: paused !important;
+}
