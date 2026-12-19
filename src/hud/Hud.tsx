@@ -15,6 +15,7 @@ import { ConsolePanel } from "./ConsolePanel";
 import { type Display, defaults as displayDefaults, displayStore, useObjectUrl } from "./display";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
+import { type MotionChoice, requestSensor, supported } from "./orientation";
 import { type Corners, menuPosition, primaryCorners, project } from "./projection";
 import {
   type Item,
@@ -51,7 +52,7 @@ function dimensions() {
     compact,
     rotated,
     scale: fit.scale,
-    screenWidth: wide / fit.scale,
+
     left: rotated ? width - fit.top : fit.left,
     top: rotated ? fit.left : fit.top,
   };
@@ -121,6 +122,11 @@ const quickActions = [
   { id: "050", label: "Reports", icon: "reports" },
 ] as const satisfies readonly (Item & { id: ModuleId })[];
 
+function bearing(stage: HTMLElement | undefined | null, angle: number) {
+  if (!stage) return;
+  const current = Number.parseFloat(stage.style.getPropertyValue("--bearing")) || 0;
+  stage.style.setProperty("--bearing", `${angle + 360 * Math.round((current - angle) / 360)}deg`);
+}
 function Menu({
   items,
   compact,
@@ -156,9 +162,7 @@ function Menu({
   const menuRef = handlers.ref;
   useLayoutEffect(() => {
     if (indicator !== undefined)
-      menuRef.current
-        ?.closest<HTMLElement>(".stage")
-        ?.style.setProperty("--bearing", `${indicator}deg`);
+      bearing(menuRef.current?.closest<HTMLElement>(".stage"), indicator);
   }, [indicator, menuRef]);
   const active =
     tiles.find((t) => t.visible && t.entry.id === selected) ?? tiles.find((t) => t.visible);
@@ -266,6 +270,7 @@ function Clock() {
         Kuala Lumpur <b>UTC+8</b>
       </small>
       <strong>{timeFormat.format(now)}</strong>
+      <em>{String(now.getUTCSeconds()).padStart(2, "0")}</em>
       <span>{dayFormat.format(now)}</span>
     </time>
   );
@@ -307,7 +312,7 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
     openExternal(settings.links[id]);
   }
 
-  const [{ scale, top, left, compact, rotated, screenWidth }, resize] = useState(dimensions);
+  const [{ scale, top, left, compact, rotated }, resize] = useState(dimensions);
   const [selected, choose] = useState("hub");
   const stage = useRef<HTMLDivElement>(null);
   const reduced =
@@ -315,7 +320,27 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
     appearance.reduceMotion ||
     !appearance.animation;
   const module = items.find((item) => item.id === selected);
-  useCamera(stage, reduced || hidden || compact || rotated, editing, appearance);
+  const [calibration, calibrate] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const prompt =
+    !reduced &&
+    !editing &&
+    !module &&
+    navigator.maxTouchPoints > 0 &&
+    display.sensor === "ask" &&
+    supported();
+  const remember = useCallback(
+    (sensor: MotionChoice) => {
+      const next = { ...display, sensor };
+      setDisplay(next);
+      void displayStore(next).catch(() => {
+        /* session-only when storage is blocked */
+      });
+    },
+    [display],
+  );
+  const fallback = useCallback(() => remember("touch"), [remember]);
+  useCamera(stage, reduced || hidden, editing, appearance, rotated, compact, calibration, fallback);
   useEffect(() => {
     if (reduced) setIntro(false);
     const end = setTimeout(() => setIntro(false), 850);
@@ -343,11 +368,7 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
   }, [editing, module, home]);
   const shortcutIndex = shortcuts.findIndex((item) => item.id === selected);
   useLayoutEffect(() => {
-    if (!module)
-      stage.current?.style.setProperty(
-        "--bearing",
-        `${shortcutIndex < 0 ? -132 : -158 - shortcutIndex * 15}deg`,
-      );
+    if (!module) bearing(stage.current, shortcutIndex < 0 ? -132 : -158 - shortcutIndex * 15);
   }, [module, shortcutIndex]);
   useEffect(() => {
     function update() {
@@ -365,11 +386,17 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
       data-intro={intro && !reduced}
       data-ambient={appearance.ambient && !reduced && !hidden}
       data-hidden={hidden}
+      data-reflections={appearance.reflections && !reduced}
+      data-editing={editing}
       onPointerDownCapture={() => setIntro(false)}
       onKeyDownCapture={() => setIntro(false)}
       onWheelCapture={() => setIntro(false)}
       style={
         {
+          "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
+          "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
+          "--panel-scale": scale,
+          "--panel-turn": rotated ? "90deg" : "0deg",
           "--intensity": appearance.animation / 100,
           "--brightness": appearance.brightness / 100,
           "--blur": `${appearance.blur}px`,
@@ -388,15 +415,38 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
           {
             left,
             top,
-            "--screen-width": `${screenWidth}px`,
+
             transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
           } as CSSProperties
         }
       >
         <div className="stage" ref={stage}>
           <Instrument />
-          <ConsolePanel module={module} home={home} reduced={reduced} />
-          <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
+          <ConsolePanel module={module} home={home} reduced={reduced} hidden={prompt || editing} />
+          {prompt && (
+            <section aria-label="Motion controls" className="console motion-prompt">
+              <Glyph name="display" />
+              <h2>Tilt to explore</h2>
+              <p>Use device motion to shift the HUD. You can change this in Display.</p>
+              <button
+                type="button"
+                disabled={asking}
+                className="load"
+                onClick={async () => {
+                  setAsking(true);
+                  remember(await requestSensor());
+                  setAsking(false);
+                }}
+              >
+                Enable motion
+              </button>
+              <button type="button" disabled={asking} className="manual" onClick={fallback}>
+                Use touch
+              </button>
+            </section>
+          )}
+          <Clock />
+          <svg className="leads" viewBox="200 290 280 480" fill="none" aria-hidden="true">
             {pulse > 0 && shortcutIndex >= 0 && (
               <path
                 key={pulse}
@@ -423,6 +473,8 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
                 />
               ))}
             </g>
+          </svg>
+          <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
             <g stroke="#d8d8cb" opacity=".43">
               <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
               <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
@@ -492,10 +544,10 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
             choose={choose}
           />
         </div>
-        <Clock />
       </div>
       {editing && (
         <Settings
+          calibrate={() => calibrate((v) => v + 1)}
           display={display}
           preview={setPreview}
           value={settings}

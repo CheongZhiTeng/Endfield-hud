@@ -21,7 +21,9 @@ export const Instrument = memo(function Instrument() {
   return (
     <div className="instrument" aria-hidden="true">
       <div className="housing" />
-      <div className="dial-face" />
+      <div className="dial-face">
+        <div className="glint" />
+      </div>
       <svg aria-hidden="true" viewBox="0 0 1000 1000" fill="none" className="bezel">
         <g transform="translate(500 500)">
           <g stroke="#efeee8">

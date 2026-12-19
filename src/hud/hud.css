@@ -311,40 +311,54 @@
   width: 51px;
 }
 .clock {
-  pointer-events: none;
   position: absolute;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max(100%, var(--screen-width));
-  height: 36px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding: 0 3%;
-  color: #efefeb;
-  background: #060709e6;
-  border-bottom: 1px solid #f5f5f450;
-  font: 600 16px / 1 monospace;
-  font-variant-numeric: tabular-nums;
+  left: 1110px;
+  top: 157px;
+  width: 295px;
+  height: 107px;
+  transform: rotate(-3deg);
+  border: 2px solid #cfb542;
+  border-radius: 6px;
+  padding: 5px 12px 10px;
+  pointer-events: none;
+  background: #12141be6;
+  box-shadow: 0 6px 15px #0008;
+  color: white;
+  font: bold 16px monospace;
   text-transform: uppercase;
-}
-.clock strong {
-  font-size: 21px;
-  letter-spacing: 0.025em;
-}
-.clock span {
-  justify-self: end;
+  letter-spacing: 0.04em;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
 }
 .clock small {
-  font-size: inherit;
+  grid-column: 1 / -1;
+  color: #181911;
+  background: var(--accent);
+  font: inherit;
+  padding: 1px 8px;
 }
 .clock b {
-  margin-left: 9px;
-  padding-left: 13px;
-  border-left: 1px solid #ffffff70;
-  color: #c2c5c8;
-  font-weight: 400;
+  float: right;
+}
+.clock strong {
+  font: 800 43px / 1 monospace;
+}
+.clock em {
+  font: 700 25px monospace;
+  color: var(--accent);
+  margin-right: 12px;
+}
+.clock span {
+  font: 600 15px / 1.2 monospace;
+  max-width: 90px;
+}
+.clock:after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 6px;
+  height: 3px;
+  background: repeating-linear-gradient(110deg, #ffffff55 0 5px, transparent 5px 9px);
 }
 .profile {
   position: absolute;
@@ -529,12 +543,22 @@
   top: 29px;
 }
 .compact .clock {
-  top: 175px;
-  height: 34px;
-  font-size: 20px;
+  top: 187px;
+  height: 60px;
+  width: 338px;
+  left: 1092px;
+  transform: rotate(-1deg);
+  padding: 3px 9px;
+}
+.compact .clock small {
+  display: none;
 }
 .compact .clock strong {
-  font-size: 25px;
+  font-size: 38px;
+}
+.compact .clock span {
+  font-size: 18px;
+  max-width: 135px;
 }
 .compact .utility {
   width: 110px;
@@ -554,7 +578,17 @@
   top: 825px;
   height: 118px;
 }
-.compact .traces .wires {
+.leads {
+  position: absolute;
+  left: 200px;
+  top: 290px;
+  width: 280px;
+  height: 480px;
+  pointer-events: none;
+  opacity: 0.76;
+  overflow: visible;
+}
+.compact .leads .wires {
   transform: scaleX(1.1);
 }
 .compact .modules {

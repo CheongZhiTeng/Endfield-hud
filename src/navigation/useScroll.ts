@@ -8,6 +8,8 @@ interface Drag {
   start: number;
   last: number;
   active: boolean;
+  velocity: number;
+  time: number;
 }
 
 export function useScroll(hidden: number, viewport: number, reduced: boolean, rotated = false) {
@@ -87,6 +89,8 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
         start: coordinate(event),
         last: coordinate(event),
         active: false,
+        velocity: 0,
+        time: seconds(),
       };
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -102,16 +106,35 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     const box = event.currentTarget.getBoundingClientRect();
     const delta = ((current - pointer.last) * viewport) / (rotated ? box.width : box.height);
     pointer.last = current;
-    motion.drag(delta / hidden, hidden, seconds(), reduced);
+    const now = seconds();
+    if (event.pointerType === "touch")
+      pointer.velocity =
+        0.35 * pointer.velocity + (0.65 * delta) / Math.max(1 / 60, now - pointer.time);
+    pointer.time = now;
+    motion.drag(delta / hidden, hidden, now, reduced);
     update();
   }
   function finish(event: PointerEvent<HTMLDivElement>) {
     if (drag.current?.id !== event.pointerId) return;
-    const active = drag.current.active;
+    const { active, velocity, time } = drag.current;
     drag.current = null;
     if (!active) return;
     if (event.type === "pointercancel") motion.reset(motion.position);
-    else motion.release(seconds());
+    else {
+      const now = seconds();
+      motion.release(now);
+      if (
+        event.type === "pointerup" &&
+        !reduced &&
+        now - time < 0.09 &&
+        Math.abs(velocity) > 130 &&
+        motion.position > 0 &&
+        motion.position < 1
+      ) {
+        const travel = Math.max(-viewport * 0.8, Math.min(viewport * 0.8, velocity * 0.115));
+        motion.scroll(travel / hidden, hidden, now);
+      }
+    }
     update();
   }
   return {

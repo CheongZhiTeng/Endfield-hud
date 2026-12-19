@@ -28,272 +28,6 @@
   line-height: 1.4;
   color: #ddd;
 }
-.settings {
-  width: min(640px, 95vw);
-  background: #1b1c21;
-  font-family: inherit;
-  color: #f4f3ee;
-  padding: 0;
-  border: 1px solid #71716d;
-  border-top: 4px solid var(--accent);
-  border-radius: 5px;
-  box-shadow: 0 25px 85px #000b;
-  color-scheme: dark;
-  font-size: 16px;
-}
-.settings::backdrop {
-  background: #07090ad4;
-  backdrop-filter: blur(7px);
-}
-.settings form {
-  display: flex;
-  flex-direction: column;
-  max-height: 88dvh;
-}
-.settings header,
-.settings footer,
-.sections,
-.order li,
-.settings .motion,
-.order label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.settings header,
-.settings footer,
-.sections {
-  padding: 12px 24px;
-}
-.settings header {
-  justify-content: space-between;
-  background: linear-gradient(100deg, #303235, #202225), #242629;
-}
-.settings h2 {
-  font-size: 28px;
-  letter-spacing: -0.04em;
-  margin: 0;
-}
-.settings h3 {
-  margin: 25px 0 13px;
-  font-size: 14px;
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.settings button,
-.settings input::file-selector-button {
-  background: #343638;
-  color: #f2f2eb;
-  border: 1px solid #555853;
-  padding: 9px 16px;
-  border-radius: 3px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.settings :where(header) button {
-  font-size: 28px;
-  line-height: 1;
-  background: transparent;
-  border: 0;
-  padding: 5px 10px;
-}
-.sections {
-  padding-block: 0;
-  gap: 20px;
-  border-bottom: 1px solid #525452;
-}
-.sections button {
-  background: transparent;
-  color: #c2c4c3;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  padding: 14px 0;
-  border-radius: 0;
-}
-.sections button[aria-pressed="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.settings-body {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 22px 24px;
-  scrollbar-color: #818382 #1e2022;
-}
-.settings label {
-  color: #ebebe8;
-  font-size: 15px;
-}
-.identity {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 21px;
-  align-items: center;
-}
-.identity .portrait {
-  width: 92px;
-  height: 92px;
-  background: repeating-linear-gradient(45deg, #bfc0bb 0 1px, #dbdcd6 1px 5px);
-  color: #434748;
-  border: 2px solid #5bcada;
-}
-.settings input {
-  accent-color: var(--accent);
-  user-select: text;
-}
-.settings input:is([type="url"], [type="text"]) {
-  background: #101214;
-  color: white;
-  padding: 10px;
-  font-size: 16px;
-  border: 1px solid #535552;
-  border-radius: 3px;
-  width: 100%;
-  min-width: 0;
-}
-.identity input[type="text"] {
-  margin-top: 5px;
-}
-.settings input[type="file"] {
-  display: block;
-  max-width: 100%;
-  margin: 6px 0;
-  color: #b4b6b3;
-}
-.settings input::file-selector-button {
-  margin-right: 10px;
-  min-height: 44px;
-  padding: 6px 10px;
-}
-.settings input[type="checkbox"] {
-  width: 19px;
-  height: 19px;
-  flex: none;
-  cursor: pointer;
-  margin: 0;
-}
-.settings .help,
-.settings footer span {
-  font-size: 14px;
-  color: #bfc3c1;
-  line-height: 1.35;
-}
-.settings .motion {
-  margin-top: 20px;
-}
-.settings .destination {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  align-items: center;
-  margin-top: 9px;
-}
-.settings .order {
-  margin: 0;
-  padding: 0;
-}
-.order li {
-  padding: 5px 0;
-  scroll-margin-block: 6px;
-  border-bottom: 1px solid #414345;
-}
-.order li:focus-within {
-  background: #79edff12;
-}
-.order label {
-  flex: 1;
-  cursor: pointer;
-  min-height: 44px;
-}
-.order small {
-  font: 13px monospace;
-  color: #c0c3bf;
-}
-.settings .order button {
-  padding: 7px 12px;
-  font-size: 19px;
-  min-width: 44px;
-}
-.settings footer {
-  background: #242628;
-  border-top: 1px solid #51534e;
-}
-.settings footer span {
-  margin-right: auto;
-}
-.settings button[type="submit"] {
-  background: var(--accent);
-  color: #161819;
-  font-weight: 700;
-  min-width: 92px;
-}
-.settings [role="alert"] {
-  color: #ffb293;
-}
-.settings form > p {
-  margin: 5px 24px 12px;
-}
-.settings button:disabled {
-  opacity: 0.38;
-  cursor: default;
-}
-.settings button:enabled:hover {
-  filter: brightness(1.2);
-  text-decoration: underline;
-}
-.settings :is(button, input):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-@media (max-width: 540px) {
-  .settings header,
-  .settings footer,
-  .settings .settings-body,
-  .settings .sections {
-    padding-inline: 14px;
-  }
-  .settings .identity {
-    grid-template-columns: 65px minmax(0, 1fr);
-    gap: 12px;
-  }
-  .identity .portrait {
-    width: 65px;
-    height: 65px;
-  }
-  .settings .destination {
-    display: block;
-    margin-top: 12px;
-  }
-  .destination input {
-    margin-top: 5px;
-  }
-  .settings footer {
-    flex-wrap: wrap;
-    justify-content: end;
-  }
-  .settings footer span {
-    width: 100%;
-  }
-  .order li {
-    gap: 5px;
-  }
-  .order label {
-    font-size: 14px;
-    gap: 7px;
-  }
-}
-.settings[data-display="true"]::backdrop {
-  background: #06070a35;
-  backdrop-filter: none;
-}
-.settings[data-display="true"] {
-  margin-right: 3vw;
-}
-.settings footer span {
-  flex: 1;
-  min-width: 130px;
-}
 .display-controls {
   min-width: 0;
   margin: 0;
@@ -327,12 +61,12 @@
   gap: 8px;
   border-bottom: 1px solid #ffffff20;
 }
-.settings .slider input {
+.settings :where(.slider) input {
   width: 100%;
   min-width: 0;
   cursor: pointer;
 }
-.settings .slider span {
+.settings :where(.slider) span {
   text-align: right;
   color: var(--accent);
   font: 14px monospace;
@@ -340,54 +74,276 @@
 .settings .restore {
   margin-top: 24px;
 }
-@media (max-width: 480px) {
-  .settings .sections {
-    gap: 12px;
-    font-size: 14px;
-  }
-  .settings .slider {
-    font-size: 14px;
-  }
+.settings {
+  position: fixed;
+  inset: var(--panel-y) auto auto var(--panel-x);
+  transform: translate(-50%, -50%) rotate(var(--panel-turn)) scale(var(--panel-scale));
+  width: 552px;
+  height: 510px;
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f2f3ee;
+  font:
+    20px Arial,
+    sans-serif;
+  overflow: hidden;
+}
+.settings::backdrop {
+  background: #0b101428;
+}
+.settings form {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.settings header,
+.settings footer,
+.settings .sections,
+.settings .order li,
+.settings .order label,
+.settings .motion,
+.gyro-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settings header,
+.settings footer {
+  padding: 0 24px;
+}
+.settings header {
+  border-bottom: 2px solid #ffffff50;
+}
+.settings h2 {
+  margin: 0 auto 0 0;
+  font-size: 28px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.settings :is(button, select),
+.settings ::file-selector-button {
+  background: #393b41;
+  color: white;
+  padding: 5px 14px;
+  min-height: 46px;
+  cursor: pointer;
+  border: 1px solid #ffffff20;
+  border-radius: 2px;
+  font: inherit;
+}
+.settings header button {
+  font-size: 27px;
+  background: transparent;
+  border: none;
+  min-width: 46px;
+}
+.settings .sections button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 3px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.settings .sections button[aria-pressed="true"],
+.settings button[type="submit"] {
+  background: var(--accent);
+  color: #101217;
+  font-weight: bold;
+}
+.settings-body {
+  animation: panel-in 0.3s var(--ease);
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--accent) #15171a;
+  scrollbar-width: thin;
+  padding: 4px 8px;
+}
+.hud[data-rotated="true"] .settings-body {
+  touch-action: pinch-zoom;
+}
+.settings :is(.slider, .motion, .order li, .destination) {
+  background: linear-gradient(110deg, #e8e7df, #babdc3);
+  color: #151619;
+  padding: 4px 10px;
+  margin: 0 0 5px;
+  min-height: 50px;
+  border-left: 4px solid transparent;
+  font-size: 19px;
+  font-weight: 600;
+}
+.settings :is(.slider, .motion, .order li, .destination):focus-within {
+  border-color: var(--accent);
+  background: #fff7c8;
+}
+.settings :is(.slider, .motion, .order li, .destination):hover {
+  border-color: var(--accent);
+}
+.settings :where(.slider) span {
+  color: #16181c;
+  font-size: 17px;
+}
+.settings select {
+  grid-column: 2 / 4;
+}
+.settings input {
+  accent-color: #fae236;
+  user-select: text;
+  min-width: 0;
+  font: inherit;
+}
+.settings input[type="checkbox"] {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.settings .order {
+  padding: 0;
+  margin: 0;
+}
+.settings .order label {
+  flex: 1;
+  cursor: pointer;
+}
+.settings .order button {
+  min-width: 48px;
+  font-size: 22px;
+}
+.settings .order small {
+  color: #585b61;
+  font: 16px monospace;
+}
+.settings footer span {
+  margin-right: auto;
+  color: #dcdee3;
+  font-size: 17px;
+}
+.settings .identity {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.settings .portrait {
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--accent);
+}
+.settings input:is([type="text"], [type="url"]) {
+  width: 100%;
+  border: 1px solid #ffffff55;
+  padding: 9px;
+  background: #101318;
+  color: #f6f6f8;
+  font-size: 19px;
+}
+.settings input[type="file"] {
+  max-width: 100%;
+  margin: 6px 0;
+  font-size: 17px;
+}
+.settings .destination {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+}
+.settings .help,
+.settings [role="status"] {
+  font-size: 17px;
+  color: #dadce2;
+  margin: 8px 0;
+}
+.settings h3,
+.settings legend {
+  color: var(--accent);
+  font: bold 19px monospace;
+  text-transform: uppercase;
+  margin: 12px 0 8px;
+}
+.settings [role="alert"] {
+  color: #ffbb9f;
+  margin: 3px 14px;
+}
+.settings :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.settings button:enabled:hover {
+  filter: brightness(1.2);
+}
+.settings :is(input, button, select):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 
-@media (max-height: 540px) and (orientation: landscape) {
-  .settings {
-    max-height: 98dvh;
-    width: min(690px, 96vw);
+.settings :is(.slider, .order li, .destination) {
+  animation: row-in 0.25s var(--ease) backwards;
+}
+.settings :is(.slider, .order li, .destination):nth-child(2) {
+  animation-delay: 35ms;
+}
+.settings :is(.slider, .order li, .destination):nth-child(3) {
+  animation-delay: 70ms;
+}
+.settings :is(.slider, .order li, .destination):nth-child(n + 4) {
+  animation-delay: 105ms;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
   }
-  .settings form {
-    max-height: 96dvh;
-    display: grid;
-    grid-template-columns: 160px 1fr;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-  }
-  .settings header,
-  .settings footer,
-  .settings form > p {
-    grid-column: 1 / -1;
-  }
-  .settings header,
-  .settings footer {
-    padding: 3px 15px;
-  }
-  .settings h2 {
-    font-size: 22px;
-  }
-  .settings .sections {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 8px;
-    gap: 4px;
-    overflow: auto;
-  }
-  .settings .sections button {
-    text-align: left;
-    padding: 5px 8px;
-  }
-  .settings .settings-body {
-    padding: 12px 18px;
-  }
-  .settings .slider {
-    font-size: 14px;
-  }
+}
+.compact .settings {
+  width: 566px;
+  height: 440px;
+  font-size: 24px;
+}
+.compact .settings form {
+  gap: 3px;
+}
+.compact .settings header {
+  display: none;
+}
+.compact .settings :is(button, select),
+.compact .settings ::file-selector-button {
+  min-height: 90px;
+  min-width: 90px;
+  font-size: 23px;
+}
+.compact .settings .sections button {
+  font-size: 22px;
+}
+.compact .settings :is(.slider, .motion, .order li, .destination) {
+  min-height: 90px;
+  font-size: 22px;
+}
+.compact .settings input[type="range"] {
+  height: 80px;
+}
+.compact .settings footer span {
+  font-size: 20px;
+}
+.compact .settings .order button {
+  min-width: 90px;
+}
+.compact .settings .order small {
+  display: none;
+}
+.compact .settings .identity {
+  grid-template-columns: 70px minmax(0, 1fr);
+}
+.compact .settings .portrait {
+  width: 70px;
+  height: 70px;
+}
+.compact .settings input:is([type="text"], [type="url"]) {
+  font-size: 24px;
+  min-height: 76px;
 }

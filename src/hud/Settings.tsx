@@ -67,16 +67,25 @@ async function cropAvatar(file: File) {
 }
 
 interface Props {
+  calibrate: () => void;
   value: Preferences;
   display: Display;
   preview: (value: Display) => void;
   onApply: (settings: Preferences, display: Display) => void;
   onClose: () => void;
 }
-export function Settings({ value, display, preview, onApply, onClose }: Props) {
+export function Settings({ calibrate, value, display, preview, onApply, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(value);
   const [tab, setTab] = useState("profile");
+  const scroll = useRef<{ x: number; top: number; active: boolean } | null>(null);
+  function back() {
+    if (tab === "profile") dialog.current?.close();
+    else {
+      setTab("profile");
+      dialog.current?.querySelector<HTMLButtonElement>(".sections button")?.focus();
+    }
+  }
   const [appearance, setAppearance] = useState(display);
   function updateAppearance(next: Display) {
     setAppearance(next);
@@ -165,7 +174,8 @@ export function Settings({ value, display, preview, onApply, onClose }: Props) {
       className="settings"
       aria-labelledby="settings-title"
       onCancel={(e) => {
-        if (saving) e.preventDefault();
+        e.preventDefault();
+        if (!saving) back();
       }}
       onClose={onClose}
     >
@@ -177,6 +187,11 @@ export function Settings({ value, display, preview, onApply, onClose }: Props) {
         noValidate
       >
         <header>
+          {tab !== "profile" && (
+            <button type="button" aria-label="Back" onClick={back}>
+              ←
+            </button>
+          )}
           <h2 id="settings-title">Settings</h2>
           <button
             type="button"
@@ -213,9 +228,45 @@ export function Settings({ value, display, preview, onApply, onClose }: Props) {
             Display
           </button>
         </div>
-        <div className="settings-body" key={tab}>
+        <div
+          className="settings-body"
+          key={tab}
+          onPointerDown={(e) => {
+            scroll.current = null;
+            if (
+              innerHeight > innerWidth &&
+              e.pointerType === "touch" &&
+              !(e.target as Element).closest('input[type="range"]')
+            )
+              scroll.current = {
+                x: e.clientX,
+
+                top: e.currentTarget.scrollTop,
+                active: false,
+              };
+          }}
+          onPointerMove={(e) => {
+            const drag = scroll.current;
+            if (!drag || !e.buttons) return;
+            const dx = e.clientX - drag.x;
+            if (!drag.active && Math.abs(dx) < 5) return;
+            drag.active = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            e.currentTarget.scrollTop =
+              drag.top +
+              (dx * e.currentTarget.offsetHeight) / e.currentTarget.getBoundingClientRect().width;
+          }}
+          onClickCapture={(e) => {
+            if (scroll.current?.active && e.detail) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+            scroll.current = null;
+          }}
+        >
           {tab === "display" ? (
             <DisplayControls
+              calibrate={calibrate}
               value={appearance}
               change={updateAppearance}
               busy={busy}
@@ -334,7 +385,7 @@ export function Settings({ value, display, preview, onApply, onClose }: Props) {
         </div>
         {error && <p role="alert">{error}</p>}
         <footer>
-          <span>Display is saved locally. Other changes last until reload.</span>
+          <span>{tab === "display" ? "Local display" : "Session settings"}</span>
           <button type="button" disabled={saving} onClick={() => dialog.current?.close()}>
             Cancel
           </button>

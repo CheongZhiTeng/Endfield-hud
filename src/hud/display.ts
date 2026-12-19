@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 
+import type { MotionChoice } from "./orientation";
 export const defaults = {
+  smoothing: 70,
+  sensitivity: 60,
+  sensor: "ask" as MotionChoice,
+  quality: "auto" as "auto" | "low" | "high",
+  reflections: true,
   animation: 100,
   perspective: 100,
   parallax: 100,

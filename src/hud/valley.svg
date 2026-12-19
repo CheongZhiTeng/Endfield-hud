@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<title>Valley relay station at twilight</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#172239"/><stop offset=".37" stop-color="#7594af"/><stop offset=".57" stop-color="#ffca86"/><stop offset="1" stop-color="#25293d"/></linearGradient>
+<radialGradient id="sun"><stop stop-color="#ffebc2"/><stop offset="1" stop-color="#ff9449" stop-opacity="0"/></radialGradient>
+<linearGradient id="rock" x2="0" y2="1"><stop stop-color="#354360"/><stop offset=".85" stop-color="#cb946b"/></linearGradient>
+<linearGradient id="ground" x2="0" y2="1"><stop stop-color="#152637"/><stop offset="1" stop-color="#0c1320"/></linearGradient>
+<pattern id="lights" width="33" height="18" patternUnits="userSpaceOnUse"><path fill="#ffb550" d="M0 4h13v4H0zM18 4h3v4h-3z"/></pattern>
+<pattern id="lattice" width="28" height="32" patternUnits="userSpaceOnUse"><path d="M0 0L28 32V0L0 32V0H28" stroke="#152236" stroke-width="3" fill="none"/></pattern>
+<g id="tower" fill="#131b2b">
+<path d="M0 0L-23 333H21Z M-35 83H35V88H-35ZM-51 125H51V132H-51ZM-13 45H13V50H-13Z"/>
+<path d="M-24 330L-9 85H10L25 330Z" fill="url(#lattice)"/>
+<path d="M-35 83L0 48L35 83M-51 125L0 87L51 125M-51 125L0 166L51 125M-35 83V100M35 83V100" fill="none" stroke="#121b28" stroke-width="3"/>
+<circle r="4" fill="#ff7245"/>
+</g>
+<g id="rig" fill="#172439">
+<path d="M0 270V74H41V40H66V0H72V52H85V120H120V81H130V142H170V270Z"/>
+<path fill="url(#lights)" d="M5 89H45V116H5ZM77 147H124V169H77Z"/>
+<path d="M-10 71H59V77H-10ZM30 36H88V41H30ZM-3 118H140V123H-3Z"/>
+</g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1600V900H0Z"/>
+<ellipse fill="url(#sun)" cx="415" cy="360" rx="554" ry="354"/>
+<g fill="#ffebc9" opacity=".35"><path d="M0 205L510 187L260 201L504 198L0 217ZM1360 256L1600 239V259ZM293 280L781 225L661 250Z"/></g>
+<path fill="url(#rock)" d="M0 356L143 239L178 275L253 232L310 297L325 299L441 388L505 358L559 365L654 297L693 335L729 291L757 318L840 277L890 321L925 307L970 343L1186 204L1214 219L1279 145L1300 184L1392 242L1406 268L1468 305L1555 247L1600 275V600H0Z"/>
+<path fill="#d6d4c4" opacity=".54" d="M1279 145L1253 212L1146 308L1194 238L1149 255L1186 204L1214 219ZM253 232L209 300L175 309ZM143 239L104 303L61 306L21 343Z"/>
+<path fill="#475972" d="M0 306L55 311L139 370L185 354L236 401L375 432L414 465L554 410L675 477L922 390L1064 438L1183 380L1262 397L1425 308L1498 335L1600 249V630H0Z"/>
+<path fill="#ffb879" opacity=".44" d="M0 457L1290 501L349 494L59 507ZM812 469L1600 393V420Z"/>
+<g opacity=".8"><use href="#rig" transform="translate(325 363) scale(.64)"/><use href="#rig" transform="translate(420 388) scale(.66)"/><use href="#rig" transform="translate(1012 376) scale(.84)"/></g>
+<path fill="#26354c" d="M0 355L252 490L343 458L410 517L632 570L866 539L939 512L1045 499L1213 452L1371 360L1458 393L1600 347V900H0Z"/>
+<use href="#tower" transform="translate(1139 181) scale(1.24)"/>
+<use href="#tower" transform="translate(1460 60) scale(1.8)"/>
+<use href="#tower" transform="translate(199 97) scale(1.4)"/>
+<use href="#tower" transform="translate(400 314) scale(.71)"/>
+<g fill="none" stroke="#1b2431" stroke-width="3">
+<path d="M0 140Q115 297 150 213Q269 411 375 373Q568 474 866 379M0 165Q108 306 248 213Q352 407 425 373M0 233Q84 347 128 272Q237 450 364 403M0 271Q126 396 270 272Q366 413 436 403M800 248Q980 344 1096 284Q1264 365 1397 209Q1517 335 1600 168M800 267Q1060 376 1182 284Q1376 359 1523 209L1600 259M803 309Q961 412 1076 336Q1288 443 1368 285Q1489 411 1600 300"/>
+</g>
+<path fill="url(#ground)" d="M0 389L272 505L361 571L671 680L955 614L1100 564L1221 585L1465 381L1600 314V900H0Z"/>
+<use href="#rig" transform="translate(18 428) scale(1.45)"/><use href="#rig" transform="translate(264 566) scale(1.17)"/><use href="#rig" transform="translate(1490 411) scale(-1.5 1.5)"/>
+<path fill="url(#lattice)" d="M0 705H1600V747H0Z"/>
+<path fill="#0d1724" d="M0 718L478 746L780 820L1254 717L1600 629V900H0ZM0 698H1600V707H0Z"/>
+<path fill="url(#lights)" d="M0 758H420V778H0ZM1319 676H1600V690H1319ZM959 708H1460V716H959Z"/>
+</svg>

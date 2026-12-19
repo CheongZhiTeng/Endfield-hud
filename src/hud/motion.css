@@ -1,3 +1,9 @@
+.traces {
+  background: radial-gradient(circle, #ffffff33 1px, transparent 1.55px) center / 56px 56px;
+}
+.caption .glyph {
+  transition: scale 0.12s ease-out;
+}
 .hud {
   --ease: cubic-bezier(0.18, 0.72, 0.26, 1);
 }
@@ -23,7 +29,7 @@
 .wallpaper[data-custom="true"] {
   filter: blur(var(--blur));
 }
-.hud[data-reduced="false"]:not(.compact) :is(.stage, .console, .instrument, .wallpaper) {
+.hud[data-reduced="false"][data-low="false"] :is(.stage, .console, .instrument, .wallpaper) {
   will-change: transform;
 }
 .housing {
@@ -104,7 +110,7 @@
 .tile-group {
   transition:
     translate 0.12s,
-    scale 80ms;
+    scale 180ms;
 }
 .primary:nth-child(1) {
   transform-origin: 260px 337px;
@@ -124,6 +130,7 @@
   }
 }
 .tile-group:where(:has(.surface:active:enabled)) {
+  transition-duration: 80ms;
   scale: calc(1 - 0.04 * var(--intensity));
   translate: 0 1px;
 }
@@ -151,7 +158,7 @@
 .hud[data-intro="true"] .tick-track path {
   animation: illuminate 0.18s calc(0.22s + var(--tick) * 4ms) backwards;
 }
-.hud[data-intro="true"] .traces {
+.hud[data-intro="true"] :is(.leads, .traces) {
   animation: reveal 0.24s 0.32s backwards;
 }
 .hud[data-intro="true"] .tile-group {
@@ -231,4 +238,115 @@
 .hud[data-hidden="true"] * {
   /* biome-ignore lint/complexity/noImportantStyles: Pause all timelines when hidden. */
   animation-play-state: paused !important;
+}
+.wallpaper[data-custom="false"] {
+  background-image:
+    linear-gradient(165deg, #070e1b44, transparent 55%, #03061533), url("./valley.svg");
+}
+.wallpaper::after {
+  content: "";
+  position: absolute;
+  width: 42%;
+  height: 49%;
+  left: 4%;
+  top: 13%;
+  background: radial-gradient(closest-side, #ffae4a80, transparent);
+  pointer-events: none;
+}
+.hud[data-ambient="true"]:where([data-low="false"]) .wallpaper::after {
+  animation: haze 18s ease-in-out infinite alternate;
+}
+@keyframes haze {
+  to {
+    translate: 13% -6%;
+    opacity: 0.4;
+  }
+}
+.dial-face {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 45% 20%, #0c12222b, #080c17a6 85%);
+}
+.glint {
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(
+    118deg,
+    transparent 30%,
+    #fff2d810 43%,
+    #f1f6ff16 44%,
+    transparent 62%
+  );
+}
+.hud[data-reflections="false"] .glint,
+.hud[data-low="true"] :is(.glint, .scanner),
+.hud[data-low="true"] .wallpaper::after {
+  display: none;
+}
+.hud[data-low="true"] .tick-track {
+  animation: none;
+}
+.hud[data-low="true"] .orbit {
+  animation-timing-function: steps(820);
+}
+.hud[data-low="true"] .stage {
+  will-change: transform;
+}
+.hud[data-low="true"] .traces {
+  display: none;
+}
+.hud[data-low="true"] .scene {
+  isolation: isolate;
+}
+
+.console[data-obscured="true"] {
+  visibility: hidden;
+}
+.motion-prompt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+.motion-prompt .glyph {
+  width: 85px;
+  height: 85px;
+  color: var(--accent);
+}
+.motion-prompt h2 {
+  font-size: 38px;
+  margin: 12px 0 0;
+}
+.motion-prompt p {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 10px 0;
+  max-width: 420px;
+}
+.motion-prompt .manual {
+  width: 280px;
+  border-radius: 4px;
+  font-size: 24px;
+}
+.motion-prompt button {
+  flex: none;
+}
+.compact .motion-prompt .manual {
+  width: 280px;
+}
+.compact .motion-prompt .glyph {
+  width: 50px;
+  height: 50px;
+}
+@media (hover: hover) {
+  .hud[data-reduced="false"] .tile-group:has(.surface:hover:enabled) {
+    translate: 0 calc(-5px * var(--intensity));
+  }
+  .hud[data-reduced="false"] .surface:hover:enabled + .caption .glyph {
+    scale: 1.065;
+  }
+  .hud[data-reduced="false"] .surface:hover:enabled::before {
+    background: linear-gradient(125deg, #e9e8df, #fffdf5 45%, #c3c4c5);
+  }
 }

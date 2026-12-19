@@ -2,7 +2,7 @@
 
 The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The 24-hour clock uses Asia/Kuala_Lumpur.
 
-Use **Settings → Profile & links** to change the display name, choose a raster avatar, reduce motion or edit an HTTPS destination. The default avatar is neutral. The preview accepts JPEG, PNG or WebP up to 128 KiB and 512 × 512, decodes it locally and crops the centre to 160 × 160. **Apply** keeps the profile and links in page memory. **Cancel** and Escape discard the draft. D1 persistence, authenticated image handling and session controls belong to later phases.
+Use **Settings → Profile & links** to change the display name, choose a raster avatar, reduce motion or edit an HTTPS destination. The default avatar is neutral. The preview accepts JPEG, PNG or WebP up to 128 KiB and 512 × 512, decodes it locally and crops the centre to 160 × 160. **Apply** keeps the profile and links in page memory. **Cancel** discards the draft. D1 persistence, authenticated image handling and session controls belong to later phases.
 
 **Settings → Modules** controls visibility and row-major order for the 27 approved entries in `src/hud/registry.ts`. The two-column menu virtualizes offscreen rows. Use the mouse wheel, a swipe or the keyboard. The rectangular buttons move along an arc. Each selection displays a preview in the dial. The actual tools and integrations belong to Phase 7. The entire HUD turns clockwise 90° in portrait mode.
 
@@ -10,7 +10,13 @@ Use **Settings → Profile & links** to change the display name, choose a raster
 
 **Settings → Display** previews wallpaper brightness and blur, motion, parallax and perspective. Choose a JPEG, PNG or WebP up to 12 MB. The browser scales the longest edge to at most 3840 px. Apply saves these appearance choices in local IndexedDB. Restore display defaults and apply to delete the wallpaper. The browser’s reduced-motion preference overrides animation settings.
 
-The entrance takes 850 ms and accepts immediate keyboard, wheel or pointer input. On desktop the camera dampens pointer movement with elapsed time and stops updating at rest. Animated ticks and markers are separate from the main rim. The display stays still during touch navigation. The top clock stays level for readability.
+### Phase 4.9 motion and display
+
+The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating Kuala Lumpur clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Auto switches to a simpler scene on sustained slow frames. High retains every layer and Low keeps the foreground moving over a static background.
+
+On supported touch devices **Enable motion** requests orientation access. The first valid reading establishes the neutral angle. **Use touch** or denied access selects touch parallax. Missing readings for three seconds also select touch. Move a finger on the dial outside the controls to change the view. Menu swipes have their own inertial scroll. Use **Display → Calibrate**, close settings and hold the device still to reset the neutral angle. Turning the device resets calibration. The sensor choice is local and raw samples stay in memory. System reduced motion stops the sensor and all camera animations.
+
+Settings appear in the dial. Choose Profile & links, Modules or Display. Apply saves the changes, Cancel discards them. Escape returns from a subpage to Profile and another Escape exits. Playback continues while editing.
 
 The GitHub Pages demo uses sample destinations and a demo identity. Phase 5 covers Workers, D1, Passkey authentication and private sessions.
 
@@ -46,7 +52,7 @@ Reviewed 2026-12-13. The engineering report and the inspected [EndfieldHUD main 
 | windows/core/source_watch_layout.cpp, DesktopNavigationLayout::sample and apply | src/navigation/layout.ts translates normalized top = 1, pool bounds, modulo assignment and depth. The web pool uses two columns, no content padding and one overscan row on either side. An odd final row has one button. React keys follow entry IDs. |
 | windows/core/motion.hpp and motion.cpp, DesktopScrollMotion, ModuleTransitionStyle, DesignEasing | motion.ts adapts the analytic spring, velocity, time cap, wheel and gesture limits, direct drag, reduced motion and easing. Regression values come from windows/tests/motion_tests.cpp. Browser wheel momentum arrives as wheel events. |
 | windows/app/source_watch_session.cpp, scroll, scrollDirection, scrollIndicatorAt | useScroll.ts and input.ts adapt hit testing to clipped DOM controls, pointer capture, wheel units and keyboard focus. The five-pixel drag threshold and 16-pixel line unit are web defaults. |
-| windows/core/source_camera.cpp, GyroMotion and SourceCamera::eulerQuaternion | camera.ts composes yaw and pitch with zero roll. The live HUD interpolates on the hit-tested surface in useCamera.ts with a 62 ms time constant. The lab retains the original ease-out. |
+| windows/core/source_camera.cpp, GyroMotion and SourceCamera::eulerQuaternion | camera.ts composes yaw and pitch with zero roll. The live HUD interpolates directly on the hit-tested surface in useCamera.ts with elapsed time and adjustable smoothing. The lab retains the original ease-out. |
 | windows/core/source_button_motion.cpp, AnimatorBinding::fromTransitions and VisibilityClock::clipTime | CSS hover and selected states are independent. The report's 120 ms hover estimate is provisional. No animation clips imported. |
 | windows/native/source_graphics.cpp, layer_text_layout.cpp and module_registration.cpp, SourceGraphics, PaintedTextLayout::viewport and moduleRegistrationMesh | Replace native blend, stencil, text and bounds with DOM clipping and transforms. The instrument uses a segmented SVG rim, projected CSS surfaces and a separate caption layer. |
 | windows/core/watch_runtime_input.cpp, WatchRuntimeInput::releaseSetupJSON | Native resource loading omitted. The lab uses typed, locally generated entries. The personal HUD reads the ordered, validated registry in src/hud/registry.ts. |

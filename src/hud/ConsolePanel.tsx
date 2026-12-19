@@ -193,10 +193,12 @@ function Preview({ item }: { item: Item }) {
 }
 
 export function ConsolePanel({
+  hidden,
   module,
   home,
   reduced,
 }: {
+  hidden: boolean;
   module?: Item;
   home: () => void;
   reduced: boolean;
@@ -207,7 +209,7 @@ export function ConsolePanel({
     return () => clearTimeout(timer);
   }, [module, reduced]);
   return (
-    <section className="console" aria-label="Central panel">
+    <section className="console" inert={hidden} data-obscured={hidden} aria-label="Central panel">
       <Player inactive={!!module} />
       {!reduced && previous && previous !== module && (
         <div className="module-info outgoing" aria-hidden="true">
