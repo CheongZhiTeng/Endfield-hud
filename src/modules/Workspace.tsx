@@ -20,7 +20,9 @@ export default function Workspace({
 }) {
   const t = useText(),
     { status } = useTools();
-  const [large, enlarge] = useState(false);
+  const [large, enlarge] = useState(
+    () => item.kind === "calculator" && Math.min(innerWidth, innerHeight) < 620,
+  );
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ x: number; top: number; active: boolean } | null>(null);
   useLayoutEffect(() => {
@@ -110,7 +112,7 @@ export default function Workspace({
       {item.kind === "records" && (
         <footer>
           <span>{t("Local · visible on this device")}</span>
-          <span role="status">{t(status)}</span>
+          <span role="status">{status !== "Saved" && t(status)}</span>
         </footer>
       )}
     </dialog>

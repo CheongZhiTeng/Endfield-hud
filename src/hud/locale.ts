@@ -100,6 +100,13 @@ Apply|应用|套用|適用
 Cancel|取消|取消|キャンセル
 Back|返回|返回|戻る
 Close settings|关闭设置|關閉設定|設定を閉じる
+Changed elsewhere|记录已在别处更改|記錄已在其他位置變更|他の場所で変更されました
+Save copy|另存副本|另存副本|コピーを保存
+Reload|重新载入|重新載入|再読み込み
+Keep draft|保留草稿|保留草稿|下書きを保持
+Discard changes?|放弃未保存的更改？|放棄未儲存的變更？|変更を破棄しますか？
+Previous page|上一页|上一頁|前のページ
+Next page|下一页|下一頁|次のページ
 Unsaved|未保存|尚未儲存|未保存
 This browser|此浏览器|此瀏覽器|このブラウザ
 Display name|显示名称|顯示名稱|表示名

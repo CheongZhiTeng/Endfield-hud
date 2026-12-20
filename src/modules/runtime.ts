@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { clickTone } from "../hud/sound";
 import {
   empty,
@@ -8,31 +16,54 @@ import {
   remaining,
   reminder,
   type Snapshot,
+  services,
   today,
 } from "./model";
-import { type Change, transact } from "./store";
+import { type Change, Conflict, type Scope, transact } from "./store";
 export function useRuntime(zone: string, volume: number) {
   const [data, setData] = useState<Snapshot>(empty);
   const [status, setStatus] = useState("Loading");
   const [day, setDay] = useState(() => today(zone));
   const [timer, setTimer] = useState({ seconds: 1500, duration: 1500, end: 0 });
-  const latest = useRef(0);
-  const run = useCallback(async (change?: Change) => {
-    const generation = ++latest.current;
-    try {
-      const state = await transact(change);
-      if (generation === latest.current) {
-        setData(state);
-        setStatus(change ? "Saved" : "");
-      }
-      return true;
-    } catch {
-      if (generation === latest.current) setStatus("Storage unavailable");
-      return false;
-    }
+  const channel = useRef<BroadcastChannel | null>(null);
+  const beforeLeave = useRef<null | (() => Promise<boolean>)>(null);
+  const refresh = useCallback(async (change?: Change, scope?: Scope) => {
+    const state = await transact(change, scope);
+    setData((prev) =>
+      !scope
+        ? state
+        : scope === "links"
+          ? { ...prev, links: state.links }
+          : { ...prev, lists: { ...prev.lists, [scope]: state.lists[scope] ?? [] } },
+    );
+    if (change) channel.current?.postMessage(scope ?? null);
   }, []);
+  const run = useCallback(
+    async (change?: Change, scope?: Scope) => {
+      try {
+        await refresh(change, scope);
+        setStatus(change ? "Saved" : "");
+        return true;
+      } catch (error) {
+        if (error instanceof Conflict) {
+          await refresh(undefined, scope).catch(() => {});
+          setStatus("Changed elsewhere");
+        } else setStatus("Storage unavailable");
+        return false;
+      }
+    },
+    [refresh],
+  );
   useEffect(() => {
     void run();
+    if (typeof BroadcastChannel === "undefined") return;
+    const updates = new BroadcastChannel("endfield-tools-v2");
+    channel.current = updates;
+    updates.onmessage = ({ data }) => void run(undefined, data ?? undefined);
+    return () => {
+      channel.current = null;
+      updates.close();
+    };
   }, [run]);
   useEffect(() => {
     const update = () => setDay(today(zone));
@@ -46,9 +77,13 @@ export function useRuntime(zone: string, volume: number) {
   }, [zone]);
   useEffect(() => {
     if (!timer.end) return;
+    let timeout = 0;
     let finished = false;
     function tick() {
-      const seconds = Math.max(0, Math.ceil((timer.end - Date.now()) / 1000));
+      clearTimeout(timeout);
+      const remainingMs = timer.end - Date.now();
+      const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+      if (seconds) timeout = window.setTimeout(tick, remainingMs - (seconds - 1) * 1000 + 1);
       if (!seconds && !finished) {
         finished = true;
         clickTone(volume);
@@ -59,38 +94,58 @@ export function useRuntime(zone: string, volume: number) {
           : prev,
       );
     }
-    const interval = setInterval(tick, 250);
+    tick();
     document.addEventListener("visibilitychange", tick);
     return () => {
-      clearInterval(interval);
+      clearTimeout(timeout);
       document.removeEventListener("visibilitychange", tick);
     };
   }, [timer.end, volume]);
   const update = useCallback(
     (id: RecordId, edit: (rows: Row[]) => Row[]) =>
-      run((s) => ({ ...s, lists: { ...s.lists, [id]: edit(s.lists[id] ?? []) } })),
+      run((s) => ({ ...s, lists: { ...s.lists, [id]: edit(s.lists[id] ?? []) } }), id),
     [run],
   );
-  const setLink = (id: LinkId, url: string) =>
+  const setLink = (id: LinkId, url: string, expected: string) =>
     run((s) => {
+      if ((s.links[id] ?? services[id]) !== expected) throw new Conflict();
       const links = { ...s.links };
       if (url) links[id] = url;
       else delete links[id];
       return { ...s, links };
-    });
-  const count = data.lists["002"]?.filter((r) => !r.done).length;
-  const badges: Record<string, string> = {
-    "002": count ? String(count) : "",
-    "004": timer.end ? "▶" : timer.seconds === 0 ? "✓" : "",
-    "042": data.lists["042"]?.some((r) => reminder(remaining(r.values.due ?? "", day))) ? "!" : "",
-    "072": data.lists["072"]?.some((r) => {
-      const n = remaining(r.values.due ?? "", day);
-      return n >= 0 && n <= 7;
-    })
-      ? "!"
-      : "",
+    }, "links");
+  const timerBadge = timer.end ? "▶" : timer.seconds === 0 ? "✓" : "";
+  const badges = useMemo(() => {
+    const count = data.lists["002"]?.filter((r) => !r.done).length;
+    const badges: Record<string, string> = {
+      "002": count ? String(count) : "",
+      "004": timerBadge,
+      "042": data.lists["042"]?.some((r) => reminder(remaining(r.values.due ?? "", day)))
+        ? "!"
+        : "",
+      "072": data.lists["072"]?.some((r) => {
+        const n = remaining(r.values.due ?? "", day);
+        return n >= 0 && n <= 7;
+      })
+        ? "!"
+        : "",
+    };
+    return badges;
+  }, [timerBadge, data.lists, day]);
+  return {
+    beforeLeave,
+    data,
+    day,
+    zone,
+    run,
+    status,
+    update,
+    setLink,
+    timer,
+    setTimer,
+    badges,
+    volume,
   };
-  return { data, day, zone, run, status, update, setLink, timer, setTimer, badges, volume };
 }
 export const Tools = createContext<ReturnType<typeof useRuntime> | null>(null);
 export function useTools() {

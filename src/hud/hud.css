@@ -62,22 +62,31 @@
 .housing {
   inset: 4%;
   border-radius: 50%;
-  background: conic-gradient(
-    from 10deg,
-    #08090c,
-    #29282a 18%,
-    #0a0b0d 28%,
-    #211f19 43%,
-    #090a0e 55%,
-    #1e1f26 73%,
-    #0a0a0c 93%
-  );
   box-shadow:
     0 12px 36px #000a,
     0 0 0 18px #06070a77,
     inset 0 0 24px #000,
     0 0 0 23px #08090b88,
     0 0 0 44px #08090b4f;
+  background:
+    radial-gradient(
+      closest-side,
+      transparent 87%,
+      #0006 88%,
+      transparent 97%,
+      #c9b7752e 99%,
+      #060709
+    ),
+    conic-gradient(
+      from 5deg,
+      #090b10,
+      #393738 18%,
+      #0a0b0d 28%,
+      #39301a 43%,
+      #090a0e 55%,
+      #383841 73%,
+      #0a0a0c 93%
+    );
 }
 .dial-face {
   inset: 10.5%;
@@ -100,16 +109,17 @@
   left: 0;
   transform-origin: 0 0;
   border-radius: 11px;
-  box-shadow:
-    0 0 0 1px #ecebe9b0,
-    0 3px 0 2px #161719,
-    0 5px 0 2px #94949591,
-    0 9px 16px #0009;
-  background: #525357;
   transition:
     box-shadow 0.12s,
     color 0.12s,
     filter 0.12s;
+  background: #d5d4cf;
+  box-shadow:
+    inset 0 0 0 2px #454648,
+    0 0 0 1px #eeeae488,
+    0 3px 0 2px #242428,
+    0 5px 0 2px #b2aeaa9c,
+    0 10px 15px #000b;
 }
 .tile-group .surface::before,
 .tile-group .surface::after {
@@ -121,16 +131,25 @@
   inset: 2px;
   border-radius: 9px;
   background:
-    linear-gradient(120deg, #ffffff1a, #ffffff56 46%, transparent 70%),
-    radial-gradient(ellipse at 56% 60%, #e1e1df, #cecdcd 69%, #b2b2b4);
+    repeating-linear-gradient(135deg, #605f5906 0 1px, transparent 1px 4px),
+    linear-gradient(132deg, #c6c5c2, #ecebe6 48%, #dbdad6 70%, #bfbebb);
   box-shadow:
-    inset 0 0 0 1px #ffffffe0,
-    inset 0 0 11px #33333844;
+    inset 0 0 0 1px #fff9,
+    inset 0 0 7px #25283355;
 }
 .tile-group .surface::after {
   inset: 5px;
   border-radius: 7px;
   border: 1px solid #191b2040;
+  border-color: #26272742;
+  background: linear-gradient(
+    135deg,
+    transparent 91%,
+    #2827261f 91% 92%,
+    transparent 92% 94%,
+    #2827261f 94% 95%,
+    transparent 95%
+  );
 }
 .caption {
   pointer-events: none;
@@ -141,11 +160,13 @@
   flex-direction: column;
   gap: 5px;
   transform: translate(-50%, -50%);
-  color: #101114;
   text-align: center;
   font-size: 23px;
-  font-weight: 700;
   line-height: 1;
+  font-family: "Bahnschrift", "Arial", "Noto Sans CJK SC", sans-serif;
+  font-weight: 600;
+  color: #1d1e20;
+  letter-spacing: -0.025em;
 }
 .caption .glyph {
   width: 51px;
@@ -211,12 +232,14 @@
   background: #fff488;
   box-shadow:
     0 0 0 1px #fffde6,
-    0 0 0 4px var(--accent),
-    0 0 20px 7px #fbea289c,
-    0 6px 0 2px #675c18;
+    0 0 0 4px var(--highlight),
+    0 0 24px 6px color-mix(in srgb, var(--highlight) 66%, transparent),
+    0 5px 0 3px #514a20;
 }
 .tile-group .surface[aria-pressed="true"]::before {
-  box-shadow: inset 0 0 12px #ffee734d;
+  box-shadow:
+    inset 0 0 0 2px #fffccc,
+    inset 0 0 25px color-mix(in srgb, var(--highlight) 50%, transparent);
 }
 .hud :is(.utility, .surface):focus-visible {
   outline: 3px solid var(--focus);
@@ -233,15 +256,15 @@
 }
 .secondary .caption {
   font-size: 17px;
-  width: 103px;
-  gap: 4px;
-  line-height: 1.04;
   letter-spacing: -0.7px;
   text-wrap: balance;
+  width: 109px;
+  line-height: 1.03;
+  gap: 3px;
 }
 .secondary .glyph {
-  width: 39px;
-  height: 39px;
+  width: 42px;
+  height: 42px;
 }
 .modules {
   position: absolute;
@@ -321,8 +344,6 @@
   border-radius: 6px;
   padding: 5px 12px 10px;
   pointer-events: none;
-  background: #12141be6;
-  box-shadow: 0 6px 15px #0008;
   color: white;
   font: bold 16px monospace;
   text-transform: uppercase;
@@ -330,6 +351,12 @@
   display: grid;
   grid-template-columns: 1fr auto auto;
   align-items: center;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(120deg, #15181ee8, #0d1015fa);
+  border-color: #f2d661aa;
+  box-shadow:
+    inset 0 0 0 3px #0005,
+    0 7px 14px #0009;
 }
 .clock small {
   grid-column: 1 / -1;
@@ -371,16 +398,16 @@
   align-items: center;
   gap: 15px;
   padding: 12px;
-  background:
-    linear-gradient(135deg, #14171fed 0 51%, #04161e73 51% 62%, transparent 62%),
-    repeating-linear-gradient(45deg, transparent 0 9px, #40dded24 9px 10px),
-    linear-gradient(108deg, #11141af2 45%, color-mix(in srgb, var(--card) 85%, transparent));
   border: 1px solid #5bcadaad;
   border-right: 4px solid #67e8f2;
   border-radius: 2px 16px 16px 2px;
+  background:
+    linear-gradient(131deg, #11141aeb 39%, transparent 39% 55%, #10171e66 55% 59%, transparent 59%),
+    repeating-linear-gradient(46deg, transparent 0 6px, #ffffff10 6px 7px),
+    linear-gradient(110deg, #0f1218f7 32%, color-mix(in srgb, var(--card) 80%, #131922));
   box-shadow:
-    0 7px 20px #0009,
-    inset -4px 1px 9px #26c7db35;
+    inset -3px 0 14px color-mix(in srgb, var(--trim) 25%, transparent),
+    0 7px 20px #000b;
 }
 .profile .portrait {
   width: 96px;
@@ -400,11 +427,11 @@
 .profile strong {
   flex: 1;
   font-size: 25px;
-  font-weight: 600;
-  letter-spacing: -0.035em;
   padding: 6px 0 14px;
   border-bottom: 3px solid #59dae6;
   text-shadow: 0 2px 4px #000;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 .profile-mark {
   flex: none;
@@ -418,7 +445,7 @@
   left: 124px;
   width: 82px;
   height: 4px;
-  background: repeating-linear-gradient(115deg, #49e5f2bd 0 6px, transparent 6px 10px);
+  background: repeating-linear-gradient(115deg, var(--trim) 0 6px, transparent 6px 10px);
 }
 .quick-actions {
   position: absolute;
@@ -443,10 +470,10 @@
   clip-path: var(--sector);
   transform: scale(0.978, 0.947);
   transform-origin: 60% 47%;
-  background:
-    linear-gradient(0deg, transparent 35%, #27200a50 35.5%, #ffe15661 37%, transparent 38%),
-    linear-gradient(180deg, #9f8106, #755800 63%, #ffe923 64%, #ffcb00);
   box-shadow: inset 0 0 0 2px #0006;
+  background:
+    repeating-linear-gradient(126deg, #0000000a 0 1px, transparent 1px 5px),
+    linear-gradient(177deg, #b49d24, #796719 60%, #51420e 61%, #fff34d 63%, #f7d614);
 }
 .quick-actions .reports {
   transform: scaleX(-1);
@@ -460,9 +487,9 @@
   inset: 5px 0 auto 36px;
   height: 55px;
   font-size: 25px;
-  font-weight: 700;
-  text-shadow: 0 1px 3px #0007;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-shadow: 0 1px 3px #211901;
 }
 .reports span {
   transform: scaleX(-1);
@@ -510,7 +537,7 @@
   filter: brightness(1.2);
 }
 .quick-actions button:enabled:active {
-  filter: brightness(0.84);
+  filter: brightness(0.85);
 }
 .wordmark {
   position: absolute;

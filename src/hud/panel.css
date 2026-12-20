@@ -31,15 +31,15 @@
 }
 .album {
   position: relative;
-  width: 364px;
   height: 372px;
   overflow: hidden;
-  background: #101520;
-  border: 1px solid #fff4;
+  width: 398px;
+  border: 1px solid #f7efcc63;
+  border-radius: 2px;
+  background: #0a0d13a8;
   box-shadow:
-    0 16px 40px #0008,
-    0 2px 6px #0007;
-  border-radius: 4px;
+    0 16px 34px #0007,
+    0 0 0 5px #0d101945;
 }
 .album img {
   width: 100%;
@@ -50,7 +50,7 @@
   position: absolute;
   inset: auto 0 0;
   padding: 54px 21px 21px;
-  background: linear-gradient(transparent, #0c111b 55%);
+  background: linear-gradient(transparent, #090c12e8 46%, #0d1118);
 }
 .track small {
   text-transform: uppercase;
@@ -64,11 +64,12 @@
 .track strong {
   display: block;
   font-size: 29px;
-  letter-spacing: -0.04em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   margin-top: 6px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
 }
 .meter {
   display: flex;
@@ -176,9 +177,14 @@
   height: 74px;
   font-size: 23px;
   font-weight: 700;
-  letter-spacing: -0.03em;
   border-radius: 3px;
   clip-path: polygon(0 0, 100% 0, 100% 76%, 94% 100%, 0 100%);
+  border: 1px solid #fffa;
+  background: linear-gradient(115deg, #fff3, transparent 56%), var(--accent);
+  letter-spacing: 0;
+  transition:
+    filter 0.16s,
+    translate 0.16s var(--ease);
 }
 .console .load:focus-visible {
   box-shadow: inset 0 0 0 6px var(--focus);
@@ -208,12 +214,22 @@
     scale: 0.96;
   }
 }
+/* The player shares the dial's etched glass and yellow control strip. */
+.hud .album::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, #fff2, transparent 29%),
+    linear-gradient(90deg, var(--accent) 17%, #ffffff45 17%) bottom left / 100% 3px no-repeat;
+}
 .compact .console {
   top: 259px;
   height: 448px;
 }
-.compact .album {
-  width: 325px;
+.hud.compact .album {
+  width: 358px;
   height: 300px;
 }
 .compact .player:has(.timeline) .album {
@@ -235,4 +251,10 @@
 }
 .compact .timeline {
   height: 94px;
+}
+.hud .console .load:enabled:hover {
+  filter: brightness(1.12);
+}
+.hud[data-reduced="false"] .console .load:enabled:active {
+  translate: 0 3px;
 }

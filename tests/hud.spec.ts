@@ -62,6 +62,15 @@ test("report anchors, responsive fit and projected hit testing", async ({ page }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(page.locator(".hud")).toHaveAttribute("data-rotated", String(rotated));
     if (rotated) {
+      // Adjacent portrait cases have the same data-rotated attribute.
+      // Wait for the new scene scale before testing its projected coordinates.
+      const scale =
+        width < 620 ? Math.min(height / 1536, width / 790) : fitStage(height, width).scale;
+      await expect
+        .poll(() =>
+          page.locator(".scene").evaluate((el) => Math.round(el.getBoundingClientRect().height)),
+        )
+        .toBe(Math.round(1536 * scale));
       const buttons = await hitTargets(page);
       expect(buttons.filter((button) => !button.hit)).toEqual([]);
       expect(buttons[0]?.y).toBeLessThan(buttons[4]?.y ?? 0);

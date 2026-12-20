@@ -3,14 +3,22 @@ import { useText } from "../hud/locale";
 import { destination, moduleRegistry, openExternal } from "../hud/registry";
 import { githubLink, type LinkId, type Snapshot, services, validate } from "./model";
 import { useTools } from "./runtime";
+import { transact } from "./store";
 
 export function LinkEditor({ id, manual = false }: { id: LinkId; manual?: boolean }) {
   const { data, setLink } = useTools(),
     t = useText();
   const current = data.links[id] ?? services[id];
-  const [url, set] = useState(current);
-  const [repo, setRepo] = useState(""),
-    [branch, setBranch] = useState("main");
+  const [draft, edit] = useState<{ base: string; url: string }>();
+  const url = draft?.url ?? current;
+  const conflict = !!draft && draft.base !== current && draft.url !== current;
+  const [busy, save] = useState(false);
+  function set(value: string) {
+    edit(value === current ? undefined : { base: draft?.base ?? current, url: value });
+  }
+  const [source, configure] = useState<{ base: string; repo: string; branch: string }>();
+  const base = draft?.base ?? current;
+  const { repo, branch } = source?.base === base ? source : { repo: "", branch: "main" };
   const [message, notify] = useState("");
   const github = id === "037" || id === "038";
   const target = destination(url);
@@ -21,16 +29,35 @@ export function LinkEditor({ id, manual = false }: { id: LinkId; manual?: boolea
     (!github || new URL(target).hostname === "github.com");
   return (
     <div className="service">
+      {conflict && (
+        <div role="alert">
+          {t("Changed elsewhere")}
+          <button
+            type="button"
+            onClick={() => {
+              edit(undefined);
+              configure(undefined);
+              notify("");
+            }}
+          >
+            {t("Reload")}
+          </button>
+          <button type="button" onClick={() => edit({ url, base: current })}>
+            {t("Keep draft")}
+          </button>
+        </div>
+      )}
       {github && (
         <>
           <label>
             {t("Repository")}
             <input
+              disabled={busy}
               value={repo}
               placeholder="owner/repo"
               onChange={(e) => {
                 notify("");
-                setRepo(e.target.value);
+                configure({ base, repo: e.target.value, branch });
                 set(githubLink(id, e.target.value, branch));
               }}
             />
@@ -39,10 +66,11 @@ export function LinkEditor({ id, manual = false }: { id: LinkId; manual?: boolea
             <label>
               {t("Branch")}
               <input
+                disabled={busy}
                 value={branch}
                 onChange={(e) => {
                   notify("");
-                  setBranch(e.target.value);
+                  configure({ base, repo, branch: e.target.value });
                   set(githubLink(id, repo, e.target.value));
                 }}
               />
@@ -53,11 +81,13 @@ export function LinkEditor({ id, manual = false }: { id: LinkId; manual?: boolea
       <label>
         {t("HTTPS link")}
         <input
+          disabled={busy}
           type="url"
           value={url}
           maxLength={2048}
           placeholder={cloud ? "https://dash.cloudflare.com/…" : "https://"}
           onChange={(e) => {
+            configure(undefined);
             set(e.target.value);
             notify("");
           }}
@@ -71,9 +101,11 @@ export function LinkEditor({ id, manual = false }: { id: LinkId; manual?: boolea
       <div className="bar">
         <button
           type="button"
+          disabled={busy}
           onClick={() => {
             notify("");
             set(services[id]);
+            configure(undefined);
           }}
         >
           {t("Reset")}
@@ -81,24 +113,31 @@ export function LinkEditor({ id, manual = false }: { id: LinkId; manual?: boolea
         <button
           type="button"
           className="action"
-          disabled={!ok && (!!url || !data.links[id])}
+          disabled={busy || conflict || (!ok && (!!url || !data.links[id]))}
           onClick={async () => {
-            notify(
-              (await setLink(id, url && target !== services[id] ? (target ?? "") : ""))
-                ? "Saved"
-                : "Storage unavailable",
+            save(true);
+            const ok = await setLink(
+              id,
+              url && target !== services[id] ? (target ?? "") : "",
+              current,
             );
+            save(false);
+            if (ok) {
+              edit(undefined);
+              configure(undefined);
+            }
+            notify(ok ? "Saved" : "Storage unavailable");
           }}
         >
           {t("Save link")}
         </button>
         {!manual && (
-          <button type="button" disabled={!ok} onClick={() => openExternal(target)}>
+          <button type="button" disabled={conflict || !ok} onClick={() => openExternal(target)}>
             {t("Open")} ↗
           </button>
         )}
       </div>
-      <div role="status">{t(url && !ok ? "Check HTTPS link" : message)}</div>
+      <div role="status">{!conflict && t(url && !ok ? "Check HTTPS link" : message)}</div>
     </div>
   );
 }
@@ -123,8 +162,18 @@ export function ModuleData() {
       notify("Invalid backup");
     }
   }
-  function download() {
-    const file = new Blob([JSON.stringify({ ...data, links: {} })], { type: "application/json" });
+  async function download() {
+    let snapshot: Snapshot;
+    try {
+      snapshot = await transact();
+      notify("");
+    } catch {
+      notify("Storage unavailable");
+      return;
+    }
+    const file = new Blob([JSON.stringify({ ...snapshot, links: {} })], {
+      type: "application/json",
+    });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
     a.download = "endfield-records.json";

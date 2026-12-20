@@ -2,6 +2,14 @@
 
 The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The clock defaults to 24-hour time in Asia/Kuala_Lumpur.
 
+### Phase 8 · HUD refinement and local data safety
+
+The dial now combines a contour layer, segmented metallic rim and independent reflections. The right-hand menu still moves rectangular controls along the arc. Portrait screens rotate the desktop layout 90° clockwise. A phone can use tilt after granting permission. Three seconds without a valid reading switches back to touch, including after a working sensor stalls.
+
+**Notes and records.** Titled notes save after a 350 ms pause. Leaving the editor through the HUD flushes pending edits. Switching tabs or hiding the page also requests a save. Wait for **Saved** before closing the browser, since the OS can stop an in-flight write. Untitled notes stay unsaved. When another tab changes or deletes the original record, use **Reload** to discard your draft or **Save copy** to preserve it under a new ID. Service link conflicts offer **Reload** or **Keep draft** before saving. Long lists display 30 records per page and search the full list.
+
+**Storage upgrade.** The first open upgrades the local database from v1 to v2. It validates the old snapshot and splits lists and service links in a single upgrade transaction. Failures roll back the upgrade. The JSON backup format remains v1. Export reads a fresh snapshot of committed records, excluding service links. Close older tabs before upgrading. A Phase 7 build cannot open a v2 database. To roll back, export the latest records from Phase 8 first, verify the file in a separate browser profile, and retain any custom service destinations separately.
+
 ### Phase 7 · Working modules
 
 Open a tool from the two-column menu. **Planner** opens Tasks and **Reports** opens Usage ledger. Select the expand icon to use a larger panel. Escape collapses the panel, then returns to music. Select a record title to edit it. The music player and running focus timer survive a change of tool.
@@ -20,7 +28,7 @@ Open a tool from the two-column menu. **Planner** opens Tasks and **Reports** op
 - 041 and 044 require a DNS or D1 dashboard URL from dash.cloudflare.com. There are no bundled account IDs.
 - 051, 056, 059, 060 and 058 open Drive, Classroom, Maps, Photos and Translate. 071 opens Endfield news. 095 opens Google Security Checkup.
 
-**Records and privacy.** The 12 record tools store data only in this browser profile in IndexedDB (endfield-tools, snapshot v1). A shared browser profile exposes the records to other users. The public demo does not authenticate visitors. Keep sensitive information out of notes and links. Moves, hiding a module and resetting appearance preferences do not erase its records. Calendar days use the HUD time zone.
+**Records and privacy.** The 12 record tools store data only in this browser profile in IndexedDB (endfield-tools v2, JSON snapshot v1). A shared browser profile exposes the records to other users. The public demo does not authenticate visitors. Keep sensitive information out of notes and links. Moves, hiding a module and resetting appearance preferences do not erase its records. Calendar days use the HUD time zone.
 
 Use **Settings → Data → Export records** before clearing site data. The unencrypted file includes all record lists, including bookmarked URLs, notes and manual service entries. It excludes external service settings, timer state, calculator input and QR content. **Import records** validates JSON, previews record counts and asks for confirmation before replacing all lists in one transaction. The snapshot limit is 32 MiB with up to 5,000 entries per list. Storage quotas can be lower. Check for a save error before leaving the page. Settings backups and record backups are separate.
 
@@ -45,7 +53,7 @@ The existing endfield-appearance database retains legacy display values. Version
 
 ### Phase 4.9 motion and display
 
-The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating Kuala Lumpur clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Auto switches to a simpler scene on sustained slow frames. High retains every layer and Low keeps the foreground moving over a static background.
+The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating Kuala Lumpur clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Auto starts with full effects. Three consecutive one-second samples below 24 FPS reduce ambient updates and move the foreground as a single plane over the wallpaper. Three more below 18 FPS also reduce reflections and wallpaper blur. Eight consecutive samples above 40 FPS restore one level. High and Low lock the corresponding quality level. Both retain camera movement unless motion is disabled.
 
 On supported touch devices **Enable motion** requests orientation access. The first valid reading establishes the neutral angle. **Use touch** or denied access selects touch parallax. Missing readings for three seconds also select touch. Move a finger on the dial outside the controls to change the view. Menu swipes have their own inertial scroll. Use **Display → Calibrate**, close settings and hold the device still to reset the neutral angle. Turning the device resets calibration. The sensor choice is local and raw samples stay in memory. System reduced motion stops the sensor and all camera animations.
 

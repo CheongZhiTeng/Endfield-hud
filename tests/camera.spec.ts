@@ -49,7 +49,7 @@ test("motion permission is requested by a gesture, survives reload and can be re
   await sensor(page, 30, 10);
   await expect(stage).toHaveCSS("rotate", "none");
 });
-for (const mode of ["denied", "unavailable", "silent"]) {
+for (const mode of ["denied", "unavailable", "silent", "interrupted"]) {
   test(`${mode} sensor falls back to touch and retains the last pose`, async ({ page }) => {
     await page.addInitScript((mode) => {
       if (mode === "unavailable")
@@ -62,6 +62,12 @@ for (const mode of ["denied", "unavailable", "silent"]) {
     await page.goto("/");
     if (mode !== "unavailable") await button(page, "Enable motion").tap();
     await expect(button(page, "Choose audio")).toBeVisible();
+    if (mode === "interrupted") {
+      await sensor(page, 0, 0);
+      await sensor(page, 12, 4);
+      await page.waitForTimeout(3300);
+      await expect(page.locator(".stage")).toHaveCSS("rotate", "none");
+    }
     if (mode === "silent") await page.waitForTimeout(3200);
     await page.touchscreen.tap(80, 430);
     const stage = page.locator(".stage");

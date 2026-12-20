@@ -197,3 +197,134 @@ test("module write failure keeps the draft open", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("Storage unavailable");
   await expect(page.locator("#field-title")).toHaveValue("Retry");
 });
+
+test("separate tabs preserve the latest text on pin, flag stale edits and save copies", async ({
+  page,
+  context,
+}) => {
+  await create(page, "003");
+  const other = await context.newPage();
+  // Freeze one tab's cache to exercise transaction checks without notifications.
+  await other.addInitScript(() =>
+    Object.defineProperty(window, "BroadcastChannel", { value: undefined }),
+  );
+  await other.goto("/");
+  await open(other, "003");
+  await expect(other.locator(".snippet")).toHaveText("local text");
+  await page.locator(".row-title").click();
+  await page.locator("#field-note").fill("first revision");
+  await btn(page, "Back").click();
+  await btn(other, "Pin").click();
+  await expect(other.locator(".snippet")).toHaveText("first revision");
+  await other.locator(".row-title").click();
+  await other.locator("#field-note").fill("second revision");
+  await btn(other, "Back").click();
+  await page.locator(".row-title").click();
+  await page.locator("#field-note").fill("private draft");
+  await expect(page.locator(".editor [role=alert]")).toHaveText("Changed elsewhere");
+  await btn(page, "Save copy").click();
+  await expect(page.locator(".snippet")).toHaveText(["second revision", "private draft"]);
+  await other.close();
+});
+test("a blank title never reports Saved, and typing is batched before switching tools", async ({
+  page,
+}) => {
+  await create(page, "003");
+  await page.locator(".workspace .bar .action").click();
+  const note = page.locator("#field-note");
+  await note.fill("untitled");
+  await expect(page.locator(".editor .hint")).toContainText("Unsaved");
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (key === "003")
+        sessionStorage.setItem("writes", String(Number(sessionStorage.getItem("writes")) + 1));
+      return put.call(this, value, key);
+    };
+  });
+  await page.locator("#field-title").fill("Draft");
+  await note.pressSequentially(" content");
+  await expect(page.locator(".editor .hint")).toContainText("Saved");
+  expect(await page.evaluate(() => sessionStorage.getItem("writes"))).toEqual("1");
+  await btn(page, "Collapse").click();
+  await note.fill("latest text");
+  await open(page, "002");
+  await open(page, "003");
+  await expect(page.locator(".snippet").first()).toHaveText("latest text");
+});
+test("consecutive habit clicks merge and a deleted record cannot reappear", async ({
+  page,
+  context,
+}) => {
+  await create(page, "008");
+  await page.locator(".habit summary").click();
+  await page.getByLabel("Month", { exact: true }).fill("2024-02");
+  const dates = page.locator(".calendar button");
+  await dates.evaluateAll((buttons) => {
+    for (const button of buttons.slice(0, 2)) (button as HTMLButtonElement).click();
+  });
+  await expect(page.locator('.calendar [aria-pressed="true"]')).toHaveCount(2);
+  const other = await context.newPage();
+  await other.goto("/");
+  await open(other, "008");
+  await other.locator(".row-title").click();
+  page.once("dialog", (d) => d.accept());
+  await btn(page, "Delete").click();
+  await expect(page.locator(".row-title")).toHaveCount(0);
+  await other.locator("#field-title").fill("Changed");
+  await btn(other, "Save").click();
+  await expect(other.getByRole("alert")).toHaveText("Changed elsewhere");
+  await btn(other, "Reload").click();
+  await expect(other.locator(".row-title")).toHaveCount(0);
+});
+test("export reads committed data across tabs and blocks on read failure", async ({
+  page,
+  context,
+}) => {
+  await btn(page, "Settings").click();
+  await btn(page, "Data").click();
+  const other = await context.newPage();
+  await other.addInitScript(() =>
+    Object.defineProperty(window, "BroadcastChannel", { value: undefined }),
+  );
+  await other.goto("/");
+  await create(other, "002");
+  await expect(page.locator(".module-data")).toContainText("Module records / 0");
+  const download = page.waitForEvent("download");
+  await btn(page, "Export records").click();
+  const { readFile } = await import("node:fs/promises");
+  const parsed = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(parsed.lists["002"][0].values.title).toBe("Entry 002");
+  expect(parsed.links).toEqual({});
+  await page.evaluate(() => {
+    indexedDB.open = () => {
+      throw Error("blocked");
+    };
+  });
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  await btn(page, "Export records").click();
+  await expect(page.locator(".module-data > [role=status]")).toHaveText("Storage unavailable");
+  expect(downloads).toBe(0);
+});
+test("service edits follow saved links while protecting a conflicting draft", async ({ page }) => {
+  await open(page, "037");
+  const input = page.locator('.workspace input[type="url"]');
+  async function change(url: string) {
+    await btn(page, "Settings").click();
+    await btn(page, "Data").click();
+    await page.getByLabel("External services", { exact: true }).selectOption("037");
+    await page.locator('.settings .service input[type="url"]').fill(url);
+    await btn(page, "Save link").click();
+    await expect(page.locator(".settings .service [role=status]")).toHaveText("Saved");
+    await btn(page, "Cancel").click();
+  }
+  await change("https://github.com/org/project");
+  await expect(input).toHaveValue("https://github.com/org/project");
+  await input.fill("https://github.com/org/draft");
+  await change("https://github.com/org/latest");
+  await expect(input).toHaveValue("https://github.com/org/draft");
+  await expect(btn(page, "Save link")).toBeDisabled();
+  await btn(page, "Reload").click();
+  await expect(input).toHaveValue("https://github.com/org/latest");
+});

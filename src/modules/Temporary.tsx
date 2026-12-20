@@ -62,9 +62,35 @@ export function Timer() {
   }
   return (
     <div className="timer">
-      <strong>
-        {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
-      </strong>
+      <div className="countdown">
+        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" stroke="#fff3" strokeWidth="3" />
+          <circle
+            cx="50"
+            cy="50"
+            r="46"
+            stroke="var(--highlight)"
+            strokeWidth="3"
+            pathLength="1"
+            strokeDasharray="1"
+            strokeDashoffset={1 - seconds / duration}
+            transform="rotate(-90 50 50)"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r="41"
+            stroke="#fff8"
+            strokeWidth="2"
+            pathLength="60"
+            strokeDasharray=".1 .9"
+          />
+        </svg>
+        <strong>
+          {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+          {String(seconds % 60).padStart(2, "0")}
+        </strong>
+      </div>
       <progress value={duration - seconds} max={duration} />
       <div className="hint">
         {t(!seconds ? "Time is up" : volume ? "Sound effects" : "Sound off")}

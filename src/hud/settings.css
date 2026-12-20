@@ -138,6 +138,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
+  background: linear-gradient(180deg, #11141a66, #101318b3 45%, #11141a66);
 }
 .settings header,
 .settings footer,
@@ -207,7 +208,6 @@
   touch-action: pinch-zoom;
 }
 .settings :is(.slider, .motion, .order li, .destination) {
-  background: linear-gradient(110deg, #e8e7df, #babdc3);
   color: #151619;
   padding: 4px 10px;
   margin: 0 0 5px;
@@ -215,6 +215,10 @@
   border-left: 4px solid transparent;
   font-size: 19px;
   font-weight: 600;
+  background: linear-gradient(118deg, #f0efe9, #c4c4c2);
+  box-shadow:
+    inset 0 0 0 1px #fff7,
+    0 2px 4px #0003;
 }
 .settings :is(.slider, .motion, .order li, .destination):focus-within {
   border-color: var(--accent);
@@ -508,4 +512,21 @@
 }
 .hud .settings .order li:focus-within {
   box-shadow: inset 0 0 0 2px #24272f;
+}
+.hud.compact .settings {
+  width: max(566px, min(664px, calc(6 * var(--hit))));
+}
+.hud.compact .settings .sections button,
+.hud.compact .settings :is(button, select, input:not([type="checkbox"])),
+.hud.compact .settings ::file-selector-button {
+  min-height: var(--hit);
+}
+.hud.compact .settings :is(button, select) {
+  min-width: var(--hit);
+}
+.hud.compact .settings .sections button {
+  min-width: 0;
+}
+.hud.compact .settings .order label {
+  min-height: var(--hit);
 }

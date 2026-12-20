@@ -210,6 +210,7 @@ function Menu({
               key={id}
               type="button"
               className={icon}
+              aria-pressed={selected === id}
               disabled={index < 0}
               title={index < 0 ? t("Enable this module in Settings") : items[index]?.label}
               onClick={() => {
@@ -316,14 +317,27 @@ function Dashboard({
   const view = draft ?? settings;
   const [expanded, lock] = useState(false);
   const tools = useRuntime(view.zone, appearance.sound ? appearance.volume : 0);
+  const { beforeLeave } = tools;
+  const navigate = useCallback(
+    (next: () => void) => {
+      if (beforeLeave.current)
+        void beforeLeave.current().then((allowed) => {
+          if (allowed) next();
+        });
+      else next();
+    },
+    [beforeLeave],
+  );
   function activate(id: string) {
-    const item = items.find((m) => m.id === id);
-    if (item?.kind === "link") {
-      const key = id as LinkId;
-      const url = tools.data.links[key] ?? services[key];
-      if (url && tools.status !== "Loading") openExternal(url);
-    }
-    choose(id);
+    navigate(() => {
+      const item = items.find((m) => m.id === id);
+      if (item?.kind === "link") {
+        const key = id as LinkId;
+        const url = tools.data.links[key] ?? services[key];
+        if (url && tools.status !== "Loading") openExternal(url);
+      }
+      choose(id);
+    });
   }
   const t = translate(view.locale);
   const items = useMemo(
@@ -343,9 +357,11 @@ function Dashboard({
     apply(next);
   }
   function launch(id: string) {
-    choose(id);
-    setPulse((p) => p + 1);
-    openExternal(settings.links[id]);
+    navigate(() => {
+      choose(id);
+      setPulse((p) => p + 1);
+      openExternal(settings.links[id]);
+    });
   }
 
   const [frame, resize] = useState(dimensions);
@@ -401,12 +417,16 @@ function Dashboard({
     const end = setTimeout(() => setIntro(false), 850);
     return () => clearTimeout(end);
   }, [reduced]);
-  const home = useCallback(() => {
-    choose("hub");
-    stage.current
-      ?.querySelector<HTMLButtonElement>(".primary button")
-      ?.focus({ preventScroll: true });
-  }, []);
+  const home = useCallback(
+    () =>
+      navigate(() => {
+        choose("hub");
+        stage.current
+          ?.querySelector<HTMLButtonElement>(".primary button")
+          ?.focus({ preventScroll: true });
+      }),
+    [navigate],
+  );
   useEffect(() => {
     function visibility() {
       setHidden(document.hidden);
@@ -466,6 +486,7 @@ function Dashboard({
               "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
               "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
               "--panel-scale": scale,
+              "--hit": `${Math.ceil(44 / scale)}px`,
               "--panel-turn": rotated ? "90deg" : "0deg",
               "--intensity": appearance.animation / 100,
               "--brightness": appearance.brightness / 100,
@@ -571,7 +592,9 @@ function Dashboard({
                     aria-label={icon === "mail" ? view.labels.mail : t("Settings")}
                     aria-pressed={icon === "settings" ? editing : selected === icon}
                     aria-haspopup={icon === "settings" ? "dialog" : undefined}
-                    onClick={() => (icon === "settings" ? edit(true) : launch(icon))}
+                    onClick={() =>
+                      icon === "settings" ? navigate(() => edit(true)) : launch(icon)
+                    }
                   >
                     <Glyph name={icon} />
                   </button>

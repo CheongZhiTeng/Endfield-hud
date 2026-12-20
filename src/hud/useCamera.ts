@@ -2,6 +2,7 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { cameraRotation } from "../navigation/camera";
 import type { Display } from "./display";
 import { axis, gravity, localAxes, supported } from "./orientation";
+import { adaptiveQuality, type Tier } from "./quality";
 
 export function useCamera(
   stage: RefObject<HTMLDivElement | null>,
@@ -15,7 +16,7 @@ export function useCamera(
 ) {
   const { perspective, parallax, animation, smoothing, sensitivity, sensor, quality, reflections } =
     display;
-  const slow = useRef(false);
+  const autoTier = useRef<Tier>(0);
   const origin = useRef<
     { angles: readonly [number, number]; calibration: number; rotated: boolean } | undefined
   >(undefined);
@@ -23,16 +24,18 @@ export function useCamera(
     const node = stage.current;
     const root = node?.closest<HTMLElement>(".hud");
     if (!node || !root) return;
+    const wallpaper = root.querySelector<HTMLElement>(".wallpaper");
+    const reflection = reflections ? node.querySelector<HTMLElement>(".glint") : null;
     const planes = [
-      [root.querySelector<HTMLElement>(".wallpaper"), -35, -24],
-      [node, 25, 18],
+      [wallpaper, -42, -28],
+      [node, 27, 19],
       [node.querySelector<SVGSVGElement>(".traces"), -3, -2],
-      [node.querySelector<HTMLElement>(".instrument"), -13, -10],
+      [node.querySelector<HTMLElement>(".instrument"), -17, -12],
       [node.querySelector<HTMLElement>(".dial-face"), 4, 4],
-      [node.querySelector<HTMLElement>(".console"), -5, -4],
+      [node.querySelector<HTMLElement>(".console"), 5, 4],
       [node.querySelector<HTMLElement>(".profile"), 3, 2],
       [node.querySelector<HTMLElement>(".clock"), 3, 2],
-      [reflections ? node.querySelector<HTMLElement>(".glint") : null, 180, 115],
+      [reflection, 180, 115],
     ] as const;
     let x = 0,
       y = 0,
@@ -40,21 +43,25 @@ export function useCamera(
       ty = 0,
       frame = 0,
       last = 0,
-      frames = 0,
-      elapsed = 0,
       locked = false;
-    let low = quality === "low" || (quality === "auto" && slow.current);
-    root.dataset.low = String(low);
+    let tier: Tier = quality === "auto" ? autoTier.current : quality === "high" ? 0 : 2;
+    const applyQuality = () => {
+      root.dataset.tier = String(tier);
+      root.dataset.low = String(tier === 2);
+    };
+    applyQuality();
     const strength = (animation / 100) * (compact ? 0.52 : 1);
     function paint() {
       if (!node) return;
       const angle = (strength * perspective) / 100;
       node.style.rotate = cameraRotation(-y * 5 * angle, x * 7 * angle);
-      node.style.transform = !low && x && angle ? `rotateZ(${x * 1.2 * angle}deg)` : "";
+      node.style.transform = x && angle ? `rotateZ(${x * 1.2 * angle}deg)` : "";
       const depth = (parallax / 100) * strength;
       for (const [el, dx, dy] of planes) {
         if (!el) continue;
-        const active = !low || el === node;
+        // Separately moving descendants force repeated rasterization of a
+        // perspective-transformed scene on software renderers. Keep two planes.
+        const active = tier === 0 || el === node || el === wallpaper;
         el.style.translate = active && (x || y) ? `${x * dx * depth}px ${y * dy * depth}px` : "";
       }
     }
@@ -64,18 +71,8 @@ export function useCamera(
     }
     function draw(time: number) {
       const dt = last ? time - last : 16;
-      if (last && quality === "auto" && !low) {
-        elapsed += Math.min(dt, 120);
-        if (++frames >= 6) {
-          if (elapsed / frames > 34 && root) {
-            slow.current = low = true;
-            root.dataset.low = "true";
-          }
-          frames = elapsed = 0;
-        }
-      }
       last = time;
-      const k = 1 - Math.exp(-Math.min(dt, 100) / (12 + smoothing * 0.74));
+      const k = 1 - Math.exp(-Math.min(dt, 100) / (15 + smoothing * 0.82));
       x += (tx - x) * k;
       y += (ty - y) * k;
       if (Math.hypot(tx - x, ty - y) < 0.003) {
@@ -147,6 +144,7 @@ export function useCamera(
       )
         return;
       clearTimeout(timeout);
+      timeout = window.setTimeout(fallback, 3000);
       const g = gravity(e.beta, e.gamma);
       origin.current ??= { angles: g, calibration, rotated };
       const base = origin.current.angles;
@@ -172,23 +170,24 @@ export function useCamera(
     }
     // Also sample idle and scrolling frames, which do not drive pointer updates.
     let sample = 0;
-    if (quality === "auto" && !low) {
-      let previous = 0,
-        count = 0,
-        total = 0;
+    if (quality === "auto") {
+      const evaluate = adaptiveQuality(tier);
+      let start = performance.now(),
+        frames = 0;
       const measure = (time: number) => {
-        if (!root || low) return;
-        if (previous) {
-          total += Math.min(time - previous, 100);
-          count++;
+        frames++;
+        const elapsed = time - start;
+        if (elapsed >= 1000) {
+          const next = evaluate((frames * 1000) / elapsed);
+          if (next !== tier) {
+            autoTier.current = tier = next;
+            applyQuality();
+            paint();
+          }
+          start = time;
+          frames = 0;
         }
-        previous = time;
-        if (count < 12) sample = requestAnimationFrame(measure);
-        else if (total / count > 34) {
-          slow.current = low = true;
-          root.dataset.low = "true";
-          paint();
-        }
+        sample = requestAnimationFrame(measure);
       };
       sample = requestAnimationFrame(measure);
     }

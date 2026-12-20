@@ -29,7 +29,8 @@
 .wallpaper[data-custom="true"] {
   filter: blur(var(--blur));
 }
-.hud[data-reduced="false"][data-low="false"] :is(.stage, .console, .instrument, .wallpaper) {
+.hud[data-reduced="false"] :is(.stage, .wallpaper),
+.hud[data-reduced="false"][data-tier="0"] :is(.console, .instrument) {
   will-change: transform;
 }
 .housing {
@@ -241,7 +242,9 @@
 }
 .wallpaper[data-custom="false"] {
   background-image:
-    linear-gradient(165deg, #070e1b44, transparent 55%, #03061533), url("./valley.svg");
+    radial-gradient(ellipse 34% 36% at 30% 4%, #ec833e9e, transparent),
+    radial-gradient(ellipse 38% 41% at 19% 97%, #5f52ab99, transparent),
+    linear-gradient(110deg, #090a10a8, #0e111856 65%, #86723b5c), url("./valley.svg");
 }
 .wallpaper::after {
   content: "";
@@ -287,9 +290,6 @@
 }
 .hud[data-low="true"] .orbit {
   animation-timing-function: steps(820);
-}
-.hud[data-low="true"] .stage {
-  will-change: transform;
 }
 .hud[data-low="true"] .traces {
   display: none;
@@ -349,4 +349,53 @@
   .hud[data-reduced="false"] .surface:hover:enabled::before {
     background: linear-gradient(125deg, #e9e8df, #fffdf5 45%, #c3c4c5);
   }
+}
+.hud[data-tier="1"] .orbit {
+  animation-timing-function: steps(1230);
+}
+.hud[data-tier="1"] .tick-track {
+  animation-timing-function: steps(1440);
+}
+.hud[data-tier="1"] .scanner {
+  animation-timing-function: steps(210), steps(105);
+}
+.hud[data-tier="1"] .wallpaper::after {
+  animation-timing-function: steps(180);
+}
+.hud[data-low="true"] .wallpaper[data-custom="true"] {
+  filter: blur(min(2px, var(--blur)));
+}
+
+/* Keep the lighting and relief separate from the moving menu geometry. */
+.terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #e1e3df;
+  opacity: 0.15;
+}
+.hud[data-ambient="true"][data-tier="0"] .terrain {
+  animation: survey 24s ease-in-out infinite alternate;
+}
+@keyframes survey {
+  from {
+    transform: translate(-1%, 1%) scale(1.04);
+  }
+  to {
+    transform: translate(2%, -2%) scale(1.06);
+  }
+}
+.hud .dial-face {
+  background: radial-gradient(ellipse at 44% 35%, #31354140, #25262ac4 70%, #07090ec7);
+  box-shadow:
+    inset 0 0 54px 12px #030406d9,
+    0 0 12px 6px #030406;
+}
+.hud .primary .glyph {
+  width: 54px;
+  height: 54px;
+}
+.hud .quick-actions button[aria-pressed="true"]::before {
+  background: linear-gradient(#75620c, #574809 61%, #fffbb2 62%, #ffea22);
 }

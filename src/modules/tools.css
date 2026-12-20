@@ -301,11 +301,8 @@
   font-size: 24px;
 }
 .hud.compact .workspace button {
-  min-width: 76px;
-}
-.hud.compact .workspace .calendar button {
-  min-width: 0;
-  min-height: 60px;
+  min-width: var(--hit);
+  font-size: 24px;
 }
 .compact .workspace label,
 .compact .workspace .meta {
@@ -378,4 +375,106 @@
 }
 .hud .workspace .timer .bar button {
   min-width: 90px;
+}
+
+.hud .workspace:not(:modal) {
+  background: linear-gradient(180deg, #101217b5, #101318f0 40%, #101318b5);
+  border-block: 1px solid #ffffff45;
+  padding-inline: 10px;
+}
+.hud .workspace header b {
+  background: var(--accent);
+  color: var(--ink);
+  padding: 3px 6px;
+}
+.workspace .pages {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.hud .workspace article {
+  background: linear-gradient(118deg, #f0efe9, #c4c4c2);
+  box-shadow:
+    inset 0 0 0 1px #fff7,
+    0 3px 4px #0003;
+}
+.workspace .calendar button[aria-pressed="true"],
+.hud .workspace .habit button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 #0004;
+}
+.hud .workspace :is(.late, .near) {
+  display: inline-block;
+  border-left: 4px solid currentColor;
+  padding-left: 6px;
+}
+.workspace .countdown {
+  display: grid;
+  place-items: center;
+  margin: auto;
+  width: 186px;
+  aspect-ratio: 1;
+}
+.countdown > * {
+  grid-area: 1 / 1;
+}
+.countdown svg {
+  width: 100%;
+  height: 100%;
+}
+.hud .workspace .countdown strong {
+  font-size: 39px;
+  letter-spacing: -0.05em;
+}
+.hud .workspace:modal .countdown {
+  width: 256px;
+}
+.hud .workspace:modal .countdown strong {
+  font-size: 56px;
+}
+.hud .workspace .timer progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.hud.compact .workspace :is(button, input, select, summary, .backup) {
+  min-height: var(--hit);
+}
+
+.hud.compact .workspace:not(:modal) .bar {
+  flex-wrap: wrap;
+}
+.hud.compact .workspace :is(.bar, .line) {
+  gap: 6px;
+}
+.hud.compact .workspace .bar input {
+  flex: 1 1 100px;
+}
+.hud.compact .workspace .bar select {
+  min-width: var(--hit);
+}
+.hud.compact .workspace .calendar {
+  grid-template-columns: repeat(7, minmax(var(--hit), 1fr));
+  overflow: auto;
+}
+.hud.compact .workspace .keypad {
+  grid-template-columns: repeat(5, minmax(var(--hit), 1fr));
+  overflow: auto;
+}
+.hud.compact .workspace:not(:modal) .timer .countdown {
+  width: auto;
+  aspect-ratio: auto;
+}
+.hud.compact .workspace:not(:modal) .countdown svg {
+  display: none;
+}
+.hud.compact .workspace:not(:modal) .countdown strong {
+  font-size: 60px;
+}
+.hud.compact .workspace .editor .bar {
+  flex-wrap: wrap;
+}
+.hud.compact .workspace .editor .bar button {
+  min-width: max(120px, var(--hit));
 }
