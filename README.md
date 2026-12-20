@@ -2,12 +2,36 @@
 
 The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The clock defaults to 24-hour time in Asia/Kuala_Lumpur.
 
+### Phase 7 · Working modules
+
+Open a tool from the two-column menu. **Planner** opens Tasks and **Reports** opens Usage ledger. Select the expand icon to use a larger panel. Escape collapses the panel, then returns to music. Select a record title to edit it. The music player and running focus timer survive a change of tool.
+
+| Module IDs | What runs in the HUD |
+| --- | --- |
+| 002, 003, 005, 008 | Manage tasks with priorities and deadlines, pin and search plain-text notes, filter bookmarks by group and mark daily habits. Notes auto-save once titled. The monthly rate counts days through today. |
+| 042, 046, 049, 050 | Enter renewal dates, route descriptions, release checks and usage figures by hand. Domain reminders use 30, 14, 7 and 1 day thresholds. Usage highlights 80% and 100%. There is no DNS polling or billing API. |
+| 072, 073, 074 | Sort release dates, track game status and compare device presets side by side in the expanded view. The release indicator covers the next seven days. |
+| 096 | Keep a manual list of service names, public URLs and enrollment flags. Never enter credentials. The HUD cannot inspect authenticators. |
+| 004, 092, 093 | Set a 1–180 minute focus timer, evaluate arithmetic with postfix percent or generate a QR PNG from a public HTTPS URL. These tools run in memory. Timer sounds follow Settings → Motion and may be delayed by browser suspension. QR validation checks URL syntax locally without requesting the site. |
+
+**External services** open HTTPS destinations in isolated tabs. Sign in on the provider site as needed. No OAuth grants, API tokens or provider data are stored. Change targets in **Settings → Data → External services** or in the tool itself. **Save link** persists separately from Apply.
+
+- 031 opens assigned issues. For 037 and 038 enter a GitHub owner/repository and, for history, a branch. Save the generated link.
+- 041 and 044 require a DNS or D1 dashboard URL from dash.cloudflare.com. There are no bundled account IDs.
+- 051, 056, 059, 060 and 058 open Drive, Classroom, Maps, Photos and Translate. 071 opens Endfield news. 095 opens Google Security Checkup.
+
+**Records and privacy.** The 12 record tools store data only in this browser profile in IndexedDB (endfield-tools, snapshot v1). A shared browser profile exposes the records to other users. The public demo does not authenticate visitors. Keep sensitive information out of notes and links. Moves, hiding a module and resetting appearance preferences do not erase its records. Calendar days use the HUD time zone.
+
+Use **Settings → Data → Export records** before clearing site data. The unencrypted file includes all record lists, including bookmarked URLs, notes and manual service entries. It excludes external service settings, timer state, calculator input and QR content. **Import records** validates JSON, previews record counts and asks for confirmation before replacing all lists in one transaction. The snapshot limit is 32 MiB with up to 5,000 entries per list. Storage quotas can be lower. Check for a save error before leaving the page. Settings backups and record backups are separate.
+
+The QR module loads qrcode.react 4.2.0 on demand. See [QR-LICENSE.txt](public/QR-LICENSE.txt) for the ISC and MIT notices distributed with both builds.
+
 ### Phase 6 · Personalization on this device
 
-Settings opens inside the dial. **Apply** saves the whole draft in a single IndexedDB transaction for this browser and site. **Cancel** discards all edits, including live previews. Escape returns to Profile from another tab and exits from Profile. Editing keeps audio playing. Anyone with access to the same browser profile can see these settings. Use public HTTPS destinations and keep secrets out of the HUD.
+Settings opens inside the dial. **Apply** saves the whole draft in a single IndexedDB transaction for this browser and site. **Cancel** discards the settings draft and live previews. Separate record and service actions persist immediately. Escape returns to Profile from another tab and exits from Profile. Editing keeps audio playing. Anyone with access to the same browser profile can see these settings. Use public HTTPS destinations and keep secrets out of the HUD.
 
 - **Profile** lets you change your display name, signature, card colors and the five shortcut names and destinations. Choose a JPEG, PNG or WebP up to 128 KiB and 512 × 512 pixels. Adjust zoom and drag the avatar before applying. Only the 160 × 160 crop is saved.
-- **Modules** searches the 27 approved entries by ID, English or localized title. Drag the grip, use the keyboard-accessible up/down buttons or toggle visibility. The menu previews changes immediately. Restore order retains hidden entries. The two-column menu virtualizes offscreen rows. Each selection opens a preview until Phase 7. The entire HUD turns clockwise 90° in portrait mode.
+- **Modules** searches the 27 approved entries by ID, English or localized title. Drag the grip, use the keyboard-accessible up/down buttons or toggle visibility. The menu previews changes immediately. Restore order retains hidden entries. The two-column menu virtualizes offscreen rows. The entire HUD turns clockwise 90° in portrait mode.
 - **Display** includes the theme color, panel opacity, scale, wallpaper and motion controls. Scaling from 80 to 120 percent respects the available screen space. Once the frame reaches its safe fit, the remaining magnification goes to tile labels.
 - **Motion** gives direct access to animation, camera, quality, optional synthesized UI sounds and tilt controls.
 - **Time** sets the UI language (English, Simplified Chinese, Traditional Chinese or Japanese), time zone, 12/24-hour clock, seconds and date format.

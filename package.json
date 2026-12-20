@@ -15,6 +15,7 @@
     "build:demo": "vite build --config preview/vite.config.ts && node preview/stage.mjs"
   },
   "dependencies": {
+    "qrcode.react": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

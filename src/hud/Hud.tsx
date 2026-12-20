@@ -9,6 +9,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { type LinkId, services } from "../modules/model";
+import { Tools, useRuntime, useTools } from "../modules/runtime";
 import { nextIndex, reveal } from "../navigation/input";
 import { fitStage, geometry, sample } from "../navigation/layout";
 import { useScroll } from "../navigation/useScroll";
@@ -35,6 +37,7 @@ import { useCamera } from "./useCamera";
 import "./hud.css";
 import "./settings.css";
 import "./motion.css";
+import "../modules/tools.css";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function watchMotion(callback: () => void) {
@@ -94,7 +97,7 @@ function Tile({
   choose,
   onKeyDown,
 }: TileProps) {
-  const t = useText();
+  const badge = useTools().badges[item.id];
   const shortcut = corners && shortcutStyles(corners);
   return (
     <div className={`tile-group ${shortcut ? "primary" : "secondary"}`} style={position}>
@@ -104,15 +107,21 @@ function Tile({
         data-id={item.id}
         aria-label={item.label}
         aria-pressed={selected}
-        title={shortcut ? undefined : t("Module preview")}
+        title={shortcut ? undefined : item.label}
         disabled={!enabled}
         tabIndex={tabIndex}
         onKeyDown={onKeyDown}
         onClick={() => choose(item.id)}
         style={shortcut?.surface}
       >
-        {quickActions.some((action) => action.id === item.id) && (
-          <span aria-hidden="true" className="pin" />
+        {badge || item.kind === "link" ? (
+          <span aria-hidden="true" className={badge ? "counter" : "external"}>
+            {badge || "↗"}
+          </span>
+        ) : (
+          quickActions.some((action) => action.id === item.id) && (
+            <span aria-hidden="true" className="pin" />
+          )
         )}
       </button>
       <span aria-hidden="true" className="caption" style={shortcut?.caption}>
@@ -305,6 +314,17 @@ function Dashboard({
   const [editing, edit] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const view = draft ?? settings;
+  const [expanded, lock] = useState(false);
+  const tools = useRuntime(view.zone, appearance.sound ? appearance.volume : 0);
+  function activate(id: string) {
+    const item = items.find((m) => m.id === id);
+    if (item?.kind === "link") {
+      const key = id as LinkId;
+      const url = tools.data.links[key] ?? services[key];
+      if (url && tools.status !== "Loading") openExternal(url);
+    }
+    choose(id);
+  }
   const t = translate(view.locale);
   const items = useMemo(
     () =>
@@ -366,7 +386,16 @@ function Dashboard({
     [display],
   );
   const fallback = useCallback(() => remember("touch"), [remember]);
-  useCamera(stage, reduced || hidden, editing, appearance, rotated, compact, calibration, fallback);
+  useCamera(
+    stage,
+    reduced || hidden,
+    editing || expanded,
+    appearance,
+    rotated,
+    compact,
+    calibration,
+    fallback,
+  );
   useEffect(() => {
     if (reduced) setIntro(false);
     const end = setTimeout(() => setIntro(false), 850);
@@ -383,7 +412,7 @@ function Dashboard({
       setHidden(document.hidden);
     }
     function onEscape(e: globalThis.KeyboardEvent) {
-      if (!editing && module && e.key === "Escape") home();
+      if (!expanded && !editing && module && e.key === "Escape") home();
     }
     document.addEventListener("visibilitychange", visibility);
     document.addEventListener("keydown", onEscape);
@@ -391,7 +420,7 @@ function Dashboard({
       document.removeEventListener("visibilitychange", visibility);
       document.removeEventListener("keydown", onEscape);
     };
-  }, [editing, module, home]);
+  }, [expanded, editing, module, home]);
   const shortcutIndex = shortcuts.findIndex((item) => item.id === selected);
   useLayoutEffect(() => {
     if (!module) bearing(stage.current, shortcutIndex < 0 ? -132 : -158 - shortcutIndex * 15);
@@ -404,219 +433,218 @@ function Dashboard({
     return () => window.removeEventListener("resize", update);
   }, []);
   return (
-    <Locale.Provider value={view.locale}>
-      <main
-        onClickCapture={(e) => {
-          if (appearance.sound && (e.target as Element).closest("button"))
-            clickTone(appearance.volume);
-        }}
-        className={compact ? "hud compact" : "hud"}
-        data-rotated={rotated}
-        aria-label="Endfield Private"
-        data-reduced={reduced}
-        data-intro={intro && !reduced}
-        data-ambient={appearance.ambient && !reduced && !hidden}
-        data-hidden={hidden}
-        data-reflections={appearance.reflections && !reduced}
-        data-editing={editing}
-        onPointerDownCapture={() => setIntro(false)}
-        onKeyDownCapture={() => setIntro(false)}
-        onWheelCapture={() => setIntro(false)}
-        style={
-          {
-            "--accent": appearance.accent,
-            "--ink": light ? "#101217" : "white",
-            "--highlight": light ? appearance.accent : "color-mix(in srgb,var(--accent) 42%,white)",
-            "--tile-opacity": appearance.opacity / 100,
-            "--card": view.card,
-            "--trim": view.trim,
-            "--label-scale": ((appearance.zoom / 100) * frame.scale) / scale,
-            "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
-            "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
-            "--panel-scale": scale,
-            "--panel-turn": rotated ? "90deg" : "0deg",
-            "--intensity": appearance.animation / 100,
-            "--brightness": appearance.brightness / 100,
-            "--blur": `${appearance.blur}px`,
-          } as CSSProperties
-        }
-      >
-        <div
-          className="wallpaper"
-          data-custom={!!wallpaper}
-          aria-hidden="true"
-          style={
-            wallpaper
-              ? {
-                  backgroundPosition: `${appearance.positionX}% ${appearance.positionY}%`,
-                  backgroundImage: `url(${wallpaper})`,
-                }
-              : undefined
-          }
-        />
-        <div
-          className="scene"
+    <Tools.Provider value={tools}>
+      <Locale.Provider value={view.locale}>
+        <main
+          onClickCapture={(e) => {
+            if (appearance.sound && (e.target as Element).closest("button"))
+              clickTone(appearance.volume);
+          }}
+          className={compact ? "hud compact" : "hud"}
+          data-rotated={rotated}
+          aria-label="Endfield Private"
+          data-reduced={reduced}
+          data-intro={intro && !reduced}
+          data-ambient={appearance.ambient && !reduced && !hidden}
+          data-hidden={hidden}
+          data-reflections={appearance.reflections && !reduced}
+          data-editing={editing}
+          onPointerDownCapture={() => setIntro(false)}
+          onKeyDownCapture={() => setIntro(false)}
+          onWheelCapture={() => setIntro(false)}
           style={
             {
-              left,
-              top,
-
-              transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
+              "--accent": appearance.accent,
+              "--ink": light ? "#101217" : "white",
+              "--highlight": light
+                ? appearance.accent
+                : "color-mix(in srgb,var(--accent) 42%,white)",
+              "--tile-opacity": appearance.opacity / 100,
+              "--card": view.card,
+              "--trim": view.trim,
+              "--label-scale": ((appearance.zoom / 100) * frame.scale) / scale,
+              "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
+              "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
+              "--panel-scale": scale,
+              "--panel-turn": rotated ? "90deg" : "0deg",
+              "--intensity": appearance.animation / 100,
+              "--brightness": appearance.brightness / 100,
+              "--blur": `${appearance.blur}px`,
             } as CSSProperties
           }
         >
-          <div className="stage" ref={stage}>
-            <Instrument />
-            <ConsolePanel
-              module={module}
-              home={home}
-              reduced={reduced}
-              hidden={prompt || editing}
-            />
-            {prompt && (
-              <section aria-label={t("Motion controls")} className="console motion-prompt">
-                <Glyph name="display" />
-                <h2>{t("Tilt to explore")}</h2>
-                <p>{t("Use device motion to shift the HUD. You can change this in Display.")}</p>
-                <button
-                  type="button"
-                  disabled={asking}
-                  className="load"
-                  onClick={async () => {
-                    setAsking(true);
-                    remember(await requestSensor());
-                    setAsking(false);
-                  }}
-                >
-                  {t("Enable motion")}
-                </button>
-                <button type="button" disabled={asking} className="manual" onClick={fallback}>
-                  {t("Use touch")}
-                </button>
-              </section>
-            )}
-            <Clock config={view} />
-            <svg className="leads" viewBox="200 290 280 480" fill="none" aria-hidden="true">
-              {pulse > 0 && shortcutIndex >= 0 && (
-                <path
-                  key={pulse}
-                  className="pulse"
-                  stroke="var(--accent)"
-                  strokeWidth="4"
-                  pathLength="1"
-                  d={
-                    [
-                      "M309 314L395 350L416 353",
-                      "M253 451L341 481L364 481",
-                      "M226 607L326 594L364 597",
-                      "M261 732L352 747L414 747",
-                    ][shortcutIndex]
+          <div
+            className="wallpaper"
+            data-custom={!!wallpaper}
+            aria-hidden="true"
+            style={
+              wallpaper
+                ? {
+                    backgroundPosition: `${appearance.positionX}% ${appearance.positionY}%`,
+                    backgroundImage: `url(${wallpaper})`,
                   }
-                />
-              )}
-              <g className="wires" stroke="#e3e5eb" strokeWidth="1.4" opacity=".78" fill="none">
-                {[-6, -2, 2, 6].map((y) => (
-                  <path
-                    key={y}
-                    transform={`translate(0 ${y})`}
-                    d="M309 314L395 350L416 353M253 451L341 481L364 481M226 607L326 594L364 597M261 732L352 747L414 747"
-                  />
-                ))}
-              </g>
-            </svg>
-            <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
-              <g stroke="#d8d8cb" opacity=".43">
-                <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
-                <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
-              </g>
-              <g stroke="#f8df4e" strokeWidth="2">
-                <circle cx="338" cy="139" r="5" />
-                <circle cx="220" cy="1003" r="6" />
-              </g>
-            </svg>
-            <div className="utilities">
-              {(["settings", "mail"] as const).map((icon) => (
-                <button
-                  key={icon}
-                  ref={icon === "settings" ? settingsButton : undefined}
-                  className="utility"
-                  type="button"
-                  aria-label={icon === "mail" ? view.labels.mail : t("Settings")}
-                  aria-pressed={icon === "settings" ? editing : selected === icon}
-                  aria-haspopup={icon === "settings" ? "dialog" : undefined}
-                  onClick={() => (icon === "settings" ? edit(true) : launch(icon))}
-                >
-                  <Glyph name={icon} />
-                </button>
-              ))}
-            </div>
-
-            <nav aria-label={t("Shortcuts")}>
-              {shortcuts.map((item, index) => {
-                const corners = primaryCorners[index];
-                return (
-                  corners && (
-                    <Tile
-                      key={item.id}
-                      item={{ ...item, label: view.labels[item.id] || item.label }}
-                      corners={corners}
-                      position={{ "--row": index } as CSSProperties}
-                      selected={selected === item.id}
-                      choose={launch}
-                    />
-                  )
-                );
-              })}
-            </nav>
-            <div className="wordmark" aria-hidden="true">
-              ENDFIELD<small>HUD</small>
-            </div>
-            <div className="profile">
-              <Avatar image={view.avatar} />
-              <strong title={view.name}>
-                {settings.name}
-                {view.signature && <small>{view.signature}</small>}
-              </strong>
-              <svg aria-hidden="true" className="profile-mark" viewBox="0 0 52 52">
-                <path fill="#080f14" d="M2 14L26 0L50 14V39L26 52L2 39Z" />
-                <path
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  fill="none"
-                  d="M13 36V16L22 21V41M23 13L31 18V36M32 10L40 15V31"
-                />
-              </svg>
-            </div>
-            <Menu
-              key={items.map((item) => item.id).join(",")}
-              items={items}
-              compact={compact}
-              rotated={rotated}
-              reduced={reduced}
-              selected={selected}
-              choose={choose}
-            />
-          </div>
-        </div>
-        {editing && (
-          <Settings
-            calibrate={() => calibrate((v) => v + 1)}
-            display={display}
-            preview={setPreview}
-            value={settings}
-            base={base}
-            warning={warning}
-            previewProfile={setDraft}
-            onApply={applySettings}
-            onClose={() => {
-              setPreview(undefined);
-              setDraft(undefined);
-              edit(false);
-              settingsButton.current?.focus({ preventScroll: true });
-            }}
+                : undefined
+            }
           />
-        )}
-      </main>
-    </Locale.Provider>
+          <div
+            className="scene"
+            style={
+              {
+                left,
+                top,
+
+                transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
+              } as CSSProperties
+            }
+          >
+            <div className="stage" ref={stage}>
+              <Instrument />
+              <ConsolePanel module={module} home={home} lock={lock} hidden={prompt || editing} />
+              {prompt && (
+                <section aria-label={t("Motion controls")} className="console motion-prompt">
+                  <Glyph name="display" />
+                  <h2>{t("Tilt to explore")}</h2>
+                  <p>{t("Use device motion to shift the HUD. You can change this in Display.")}</p>
+                  <button
+                    type="button"
+                    disabled={asking}
+                    className="load"
+                    onClick={async () => {
+                      setAsking(true);
+                      remember(await requestSensor());
+                      setAsking(false);
+                    }}
+                  >
+                    {t("Enable motion")}
+                  </button>
+                  <button type="button" disabled={asking} className="manual" onClick={fallback}>
+                    {t("Use touch")}
+                  </button>
+                </section>
+              )}
+              <Clock config={view} />
+              <svg className="leads" viewBox="200 290 280 480" fill="none" aria-hidden="true">
+                {pulse > 0 && shortcutIndex >= 0 && (
+                  <path
+                    key={pulse}
+                    className="pulse"
+                    stroke="var(--accent)"
+                    strokeWidth="4"
+                    pathLength="1"
+                    d={
+                      [
+                        "M309 314L395 350L416 353",
+                        "M253 451L341 481L364 481",
+                        "M226 607L326 594L364 597",
+                        "M261 732L352 747L414 747",
+                      ][shortcutIndex]
+                    }
+                  />
+                )}
+                <g className="wires" stroke="#e3e5eb" strokeWidth="1.4" opacity=".78" fill="none">
+                  {[-6, -2, 2, 6].map((y) => (
+                    <path
+                      key={y}
+                      transform={`translate(0 ${y})`}
+                      d="M309 314L395 350L416 353M253 451L341 481L364 481M226 607L326 594L364 597M261 732L352 747L414 747"
+                    />
+                  ))}
+                </g>
+              </svg>
+              <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
+                <g stroke="#d8d8cb" opacity=".43">
+                  <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
+                  <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
+                </g>
+                <g stroke="#f8df4e" strokeWidth="2">
+                  <circle cx="338" cy="139" r="5" />
+                  <circle cx="220" cy="1003" r="6" />
+                </g>
+              </svg>
+              <div className="utilities">
+                {(["settings", "mail"] as const).map((icon) => (
+                  <button
+                    key={icon}
+                    ref={icon === "settings" ? settingsButton : undefined}
+                    className="utility"
+                    type="button"
+                    aria-label={icon === "mail" ? view.labels.mail : t("Settings")}
+                    aria-pressed={icon === "settings" ? editing : selected === icon}
+                    aria-haspopup={icon === "settings" ? "dialog" : undefined}
+                    onClick={() => (icon === "settings" ? edit(true) : launch(icon))}
+                  >
+                    <Glyph name={icon} />
+                  </button>
+                ))}
+              </div>
+
+              <nav aria-label={t("Shortcuts")}>
+                {shortcuts.map((item, index) => {
+                  const corners = primaryCorners[index];
+                  return (
+                    corners && (
+                      <Tile
+                        key={item.id}
+                        item={{ ...item, label: view.labels[item.id] || item.label }}
+                        corners={corners}
+                        position={{ "--row": index } as CSSProperties}
+                        selected={selected === item.id}
+                        choose={launch}
+                      />
+                    )
+                  );
+                })}
+              </nav>
+              <div className="wordmark" aria-hidden="true">
+                ENDFIELD<small>HUD</small>
+              </div>
+              <div className="profile">
+                <Avatar image={view.avatar} />
+                <strong title={view.name}>
+                  {settings.name}
+                  {view.signature && <small>{view.signature}</small>}
+                </strong>
+                <svg aria-hidden="true" className="profile-mark" viewBox="0 0 52 52">
+                  <path fill="#080f14" d="M2 14L26 0L50 14V39L26 52L2 39Z" />
+                  <path
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    fill="none"
+                    d="M13 36V16L22 21V41M23 13L31 18V36M32 10L40 15V31"
+                  />
+                </svg>
+              </div>
+              <Menu
+                key={items.map((item) => item.id).join(",")}
+                items={items}
+                compact={compact}
+                rotated={rotated}
+                reduced={reduced}
+                selected={selected}
+                choose={activate}
+              />
+            </div>
+          </div>
+          {editing && (
+            <Settings
+              calibrate={() => calibrate((v) => v + 1)}
+              display={display}
+              preview={setPreview}
+              value={settings}
+              base={base}
+              warning={warning}
+              previewProfile={setDraft}
+              onApply={applySettings}
+              onClose={() => {
+                setPreview(undefined);
+                setDraft(undefined);
+                edit(false);
+                settingsButton.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+        </main>
+      </Locale.Provider>
+    </Tools.Provider>
   );
 }

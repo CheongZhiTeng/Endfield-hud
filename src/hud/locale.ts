@@ -1,6 +1,87 @@
 import { createContext, useContext } from "react";
 export const Locale = createContext("en-GB");
-const entries = `Settings|设置|設定|設定
+const entries = `Title|标题|標題|タイトル
+Date|日期|日期|日付
+Priority|优先级|優先順序|優先度
+Text|正文|內文|本文
+HTTPS link|HTTPS 链接|HTTPS 連結|HTTPS リンク
+Group|分组|群組|グループ
+Destination|目标地址|目標位址|接続先
+Purpose|用途|用途|用途
+Used|已用|已用|使用量
+Limit|上限|上限|上限
+Unit|单位|單位|単位
+Status|状态|狀態|状態
+Device|设备|裝置|端末
+Resolution|分辨率|解析度|解像度
+Notes|备注|備註|備考
+Normal|普通|一般|通常
+Backlog|待玩|待玩|未プレイ
+Playing|游玩中|遊玩中|プレイ中
+Completed|已完成|已完成|完了
+On hold|搁置|擱置|保留
+Expired|已过期|已過期|期限切れ
+Today|今天|今天|今日
+Month|月份|月份|月
+Streak|连续天数|連續天數|連続日数
+Enrolled|已启用|已啟用|登録済み
+Not enrolled|未启用|未啟用|未登録
+Remaining|剩余|剩餘|残り
+Manual|手动录入|手動輸入|手動入力
+Domain|域名|網域|ドメイン
+Subdomain|子域名|子網域|サブドメイン
+Resource|资源|資源|リソース
+Game|游戏|遊戲|ゲーム
+Service|服务|服務|サービス
+Open|打开|開啟|開く
+Pending|待完成|待完成|未完了
+Check required fields|请检查必填项和格式|請檢查必填項目與格式|必須項目と形式を確認してください
+Auto-save with title|有标题时自动保存|有標題時自動儲存|タイトル入力後に自動保存
+Saving|保存中|儲存中|保存中
+Save|保存|儲存|保存
+Saved|已保存|已儲存|保存済み
+Search|搜索|搜尋|検索
+Filter|筛选|篩選|絞り込み
+All|全部|全部|すべて
+Add|新增|新增|追加
+Service names only. Never enter keys or passwords.|只记录服务资料，请勿输入密钥或密码。|只記錄服務資料，請勿輸入金鑰或密碼。|鍵やパスワードは入力しないでください。
+Reset progress?|重置进度？|重設進度？|進捗をリセットしますか？
+Reset|重置|重設|リセット
+No matches|无匹配结果|無符合資料|一致する項目なし
+No entries|暂无记录|尚無記錄|記録なし
+Pin|置顶|置頂|固定
+Complete|完成|完成|完了
+Edit|编辑|編輯|編集
+Delete|删除|刪除|削除
+Delete entry?|删除这条记录？|刪除此記錄？|この項目を削除しますか？
+Expression|算式|算式|数式
+Invalid expression|算式无效|算式無效|無効な数式
+Time is up|计时结束|計時結束|時間です
+Sound off|提示音已关闭|提示音已關閉|通知音オフ
+Resume|继续|繼續|再開
+Start|开始|開始|開始
+Minutes|分钟|分鐘|分
+Public HTTPS link|公开 HTTPS 链接|公開 HTTPS 連結|公開 HTTPS リンク
+Download PNG|下载 PNG|下載 PNG|PNG を保存
+Check public URL and length|请检查公开网址和长度|請檢查公開網址和長度|公開 URL と長さを確認
+Generated locally|在本地生成|在本機產生|端末で生成
+Repository|仓库|儲存庫|リポジトリ
+Branch|分支|分支|ブランチ
+Save link|保存链接|儲存連結|リンクを保存
+Check HTTPS link|请检查网址及服务域名|請檢查網址及網域|URL とドメインを確認
+External services|外部服务|外部服務|外部サービス
+Saved separately from Apply|此处的链接和记录单独保存|此處的連結與記錄獨立儲存|リンクと記録は個別に保存
+Module records|模块记录|模組記錄|モジュールの記録
+Private file. Includes notes and bookmarks. Excludes service settings.|私人文件，含笔记和书签，不含服务设置。|私人檔案，含筆記與書籤，不含服務設定。|メモとブックマークを含む個人用ファイル。サービス設定は除外。
+Export records|导出记录|匯出記錄|記録を出力
+Import records|导入记录|匯入記錄|記録を読込
+Replace all records|替换全部记录|取代全部記錄|全記録を置換
+Replace all records?|确定替换全部模块记录？|確定取代全部模組記錄？|すべての記録を置き換えますか？
+Collapse|收起|收合|縮小
+Expand|展开|展開|拡大
+Loading|加载中|載入中|読込中
+Local · visible on this device|本地 · 此设备上的人可见|本機 · 此裝置使用者可見|端末内保存・共有端末に注意
+Settings|设置|設定|設定
 Profile|资料|個人資料|プロフィール
 Modules|模块|模組|モジュール
 Display|显示|顯示|表示

@@ -635,3 +635,19 @@
     transition: none;
   }
 }
+.hud .surface :is(.counter, .external) {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  z-index: 1;
+  pointer-events: none;
+  font: bold 18px / 1.2 monospace;
+  color: #25272d;
+}
+.hud .surface .counter {
+  background: #f9a23c;
+  min-width: 22px;
+  border: 1px solid #24252a;
+  padding: 0 3px;
+  box-shadow: 0 1px 4px #0005;
+}

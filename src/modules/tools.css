@@ -1,0 +1,381 @@
+.hud .workspace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  padding: 16px 4px;
+  color: #f5f5f4;
+  background: linear-gradient(180deg, #12161d55, #141821c9 30%, #10141aac);
+  font:
+    20px / 1.25 Arial,
+    sans-serif;
+  overflow: hidden;
+  color-scheme: dark;
+}
+.hud .workspace:modal {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: 1120px;
+  height: 755px;
+  transform: translate(-50%, -50%) rotate(var(--panel-turn)) scale(var(--panel-scale));
+  background: linear-gradient(125deg, #202731f5, #0e1219fa 67%);
+  padding: 32px 44px;
+  border: 1px solid #fff5;
+  box-shadow: 0 28px 100px #0009;
+  border-top: 4px solid var(--accent);
+  animation: tool-open 0.22s var(--ease);
+}
+@keyframes tool-open {
+  from {
+    opacity: 0;
+  }
+}
+.hud .workspace::backdrop {
+  background: #05070b9c;
+}
+.workspace header,
+.workspace .line,
+.workspace .bar,
+.workspace footer,
+.service .bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.workspace header {
+  border-bottom: 2px solid #ffffff55;
+  padding: 0 4px 9px;
+}
+.workspace header b {
+  color: var(--highlight);
+  font: 700 19px monospace;
+}
+.workspace h2 {
+  font-size: 28px;
+  line-height: 1.02;
+  margin: 0 auto 0 0;
+  letter-spacing: -0.04em;
+}
+.workspace footer {
+  justify-content: space-between;
+  font: 16px monospace;
+  color: #d0d3dc;
+  padding: 7px;
+  border-top: 1px solid #fff4;
+}
+.workspace .tool-body {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 2px 7px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+}
+.hud[data-rotated="true"] .tool-body {
+  touch-action: pinch-zoom;
+}
+.hud .workspace button,
+.settings .service button {
+  min-width: 48px;
+  width: auto;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  font-size: 20px;
+  line-height: 1.05;
+  font-weight: 600;
+  background: #343b47;
+  color: white;
+  border: 1px solid #fff3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hud .workspace button:where(:enabled:hover) {
+  scale: 1;
+  background: #545b63;
+}
+.hud .workspace button:where(.action, [aria-pressed="true"]),
+.settings .service button.action {
+  background: var(--accent);
+  color: var(--ink);
+}
+.hud .workspace button:where(.action:enabled:hover) {
+  background: var(--highlight);
+  color: #12151a;
+}
+.hud .workspace :is(input, select, textarea),
+.settings .service input {
+  color: white;
+  min-width: 0;
+  width: 100%;
+  background: #0c1016;
+  border: 1px solid #fff5;
+  border-radius: 2px;
+  padding: 9px;
+  font: inherit;
+  min-height: 48px;
+  user-select: text;
+  accent-color: var(--accent);
+}
+.workspace input[type="checkbox"] {
+  max-width: 32px;
+  vertical-align: middle;
+}
+.workspace textarea {
+  resize: vertical;
+}
+.workspace label,
+.service label {
+  display: block;
+  margin: 6px 0;
+  line-height: 1.6;
+  font-size: 19px;
+}
+.workspace .bar,
+.service .bar {
+  margin: 10px 0;
+}
+.hud .workspace :where(.bar) button {
+  flex: none;
+}
+.workspace .bar select {
+  max-width: 32%;
+}
+.workspace .hint,
+.workspace [role="alert"] {
+  color: #d1d7df;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.workspace .empty-tool {
+  text-align: center;
+  padding: 52px 0;
+  border-block: 1px dashed #fff3;
+  margin-top: 18px;
+  color: #b6bec9;
+}
+.workspace article {
+  margin: 9px 0;
+  padding: 8px 10px;
+  background: linear-gradient(115deg, #f2f0e8, #b3b8c3);
+  color: #10141a;
+  border-left: 5px solid transparent;
+  overflow-wrap: anywhere;
+}
+.workspace article:focus-within,
+.workspace article:hover {
+  border-left-color: var(--accent);
+}
+.hud .workspace .row-title,
+.hud .workspace .jump {
+  flex: 1;
+  margin-right: auto;
+  background: none;
+  color: #161a20;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 4px;
+  border: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.hud .workspace .row-title:where(:enabled:hover),
+.hud .workspace .jump:enabled:hover {
+  background: #ffffff60;
+}
+.workspace .meta {
+  font-size: 18px;
+  line-height: 1.4;
+}
+.workspace .meta span {
+  margin-right: 12px;
+}
+.workspace .meta time {
+  display: block;
+  font: 15px monospace;
+  color: #3d4851;
+}
+.workspace .snippet {
+  white-space: pre-wrap;
+  max-height: 4.2em;
+  overflow: hidden;
+}
+.workspace .near {
+  color: #734000;
+  font-weight: bold;
+}
+.workspace .late {
+  color: #a51d16;
+  font-weight: bold;
+}
+.workspace [role="alert"] {
+  color: #ffb2a0;
+}
+.workspace progress {
+  display: block;
+  width: 100%;
+  height: 14px;
+  accent-color: #389471;
+}
+.workspace .near progress {
+  accent-color: #e8b814;
+}
+.workspace .late progress {
+  accent-color: #c4281c;
+}
+.workspace:modal :is(.edit-grid, .compare) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+.workspace .wide {
+  grid-column: 1 / -1;
+}
+.workspace .habit summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.workspace .calendar,
+.workspace .keypad {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  gap: 4px;
+}
+.workspace .keypad {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 12px;
+}
+.hud .workspace .calendar button {
+  padding: 0;
+  min-width: 0;
+}
+.workspace .calendar b {
+  font-size: 15px;
+}
+.workspace .expression {
+  text-align: right;
+  font: 30px monospace;
+}
+.workspace .timer,
+.workspace .qr {
+  max-width: 540px;
+  margin: auto;
+  text-align: center;
+}
+.workspace .timer strong {
+  display: block;
+  font: bold 82px monospace;
+  letter-spacing: -4px;
+}
+.workspace .timer .bar {
+  justify-content: center;
+}
+.workspace .qr canvas {
+  display: block;
+  --qr-width: 230px;
+  margin: 12px auto;
+}
+.workspace:modal .qr canvas {
+  --qr-width: 350px;
+}
+.hud.compact .workspace {
+  font-size: 24px;
+  gap: 6px;
+  padding: 6px 0;
+}
+.compact .workspace :is(button, input, select) {
+  min-height: 76px;
+  font-size: 24px;
+}
+.hud.compact .workspace button {
+  min-width: 76px;
+}
+.hud.compact .workspace .calendar button {
+  min-width: 0;
+  min-height: 60px;
+}
+.compact .workspace label,
+.compact .workspace .meta {
+  font-size: 23px;
+}
+.compact .workspace .timer strong {
+  font-size: 65px;
+}
+.settings .service {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid #fff4;
+}
+.settings .module-data select {
+  width: 100%;
+}
+.settings .service .bar {
+  flex-wrap: wrap;
+}
+.workspace [data-done="true"] .row-title {
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+.workspace :is(.snippet, .meta) {
+  user-select: text;
+}
+.workspace .editor .bar {
+  border-top: 1px solid #ffffff40;
+  padding-top: 16px;
+  justify-content: flex-end;
+}
+.hud .workspace .editor .bar button {
+  min-width: 120px;
+}
+.workspace:modal .tool-body {
+  padding: 12px 18px;
+}
+.workspace:modal .editor {
+  margin: 26px auto;
+  max-width: 880px;
+}
+.workspace:modal .editor label,
+.workspace:modal .service label {
+  color: #dadde4;
+  font-weight: bold;
+}
+.workspace:modal .editor input,
+.workspace:modal .editor select {
+  min-height: 56px;
+}
+.workspace:modal .editor textarea {
+  min-height: 154px;
+}
+.workspace:modal .timer,
+.workspace:modal .keypad {
+  margin-top: 32px;
+}
+.workspace:modal .timer strong {
+  font-size: 116px;
+}
+.hud .workspace:modal .keypad button {
+  min-height: 80px;
+}
+.workspace:modal .expression {
+  font: 42px monospace;
+  min-height: 86px;
+}
+.workspace .service .bar {
+  flex-wrap: wrap;
+}
+.hud .workspace .timer .bar button {
+  min-width: 90px;
+}

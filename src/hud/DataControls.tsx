@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ModuleData } from "../modules/Services";
 import { useText } from "./locale";
 import { type Config, languages, parseBackup, portable, zones } from "./preferences";
 import type { Preferences } from "./registry";
@@ -167,6 +168,7 @@ export function DataControls({
       >
         {t("Reset all settings")}
       </button>
+      <ModuleData />
     </>
   );
 }

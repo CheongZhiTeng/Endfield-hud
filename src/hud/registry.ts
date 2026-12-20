@@ -2,6 +2,7 @@ import type { Entry } from "../navigation/layout";
 import type { SymbolName } from "./Glyph";
 export interface Item extends Entry {
   icon: SymbolName;
+  kind?: "records" | "link" | "timer" | "calculator" | "qr";
 }
 export const shortcuts: Item[] = [
   { id: "hub", label: "MicroHub", icon: "hub" },
@@ -10,33 +11,33 @@ export const shortcuts: Item[] = [
   { id: "spotify", label: "Spotify", icon: "spotify" },
 ];
 export const moduleRegistry = [
-  { id: "002", label: "Tasks", icon: "tasks" },
-  { id: "003", label: "Quick notes", icon: "note" },
-  { id: "004", label: "Focus timer", icon: "timer" },
-  { id: "005", label: "Bookmarks", icon: "bookmark" },
-  { id: "008", label: "Habit tracker", icon: "habit" },
-  { id: "031", label: "Issue inbox", icon: "inbox" },
-  { id: "037", label: "Commit history", icon: "history" },
-  { id: "038", label: "Milestones", icon: "flag" },
-  { id: "041", label: "DNS console", icon: "dns" },
-  { id: "042", label: "Domain monitor", icon: "domain" },
-  { id: "044", label: "D1 console", icon: "database" },
-  { id: "046", label: "Route map", icon: "route" },
-  { id: "049", label: "Deployment checklist", icon: "deploy" },
-  { id: "050", label: "Usage ledger", icon: "usage" },
-  { id: "051", label: "Drive", icon: "drive" },
-  { id: "056", label: "Classroom", icon: "classroom" },
-  { id: "059", label: "Maps", icon: "map" },
-  { id: "060", label: "Photos", icon: "photo" },
-  { id: "058", label: "Translate", icon: "language" },
-  { id: "072", label: "Release calendar", icon: "calendar" },
-  { id: "071", label: "Endfield news", icon: "news" },
-  { id: "073", label: "Game library", icon: "games" },
-  { id: "074", label: "Graphics presets", icon: "display" },
-  { id: "095", label: "Account review", icon: "shield" },
-  { id: "092", label: "Calculator", icon: "calculator" },
-  { id: "093", label: "QR creator", icon: "qr" },
-  { id: "096", label: "Passkey directory", icon: "key" },
+  { id: "002", kind: "records", label: "Tasks", icon: "tasks" },
+  { id: "003", kind: "records", label: "Quick notes", icon: "note" },
+  { id: "004", kind: "timer", label: "Focus timer", icon: "timer" },
+  { id: "005", kind: "records", label: "Bookmarks", icon: "bookmark" },
+  { id: "008", kind: "records", label: "Habit tracker", icon: "habit" },
+  { id: "031", kind: "link", label: "Issue inbox", icon: "inbox" },
+  { id: "037", kind: "link", label: "Commit history", icon: "history" },
+  { id: "038", kind: "link", label: "Milestones", icon: "flag" },
+  { id: "041", kind: "link", label: "DNS console", icon: "dns" },
+  { id: "042", kind: "records", label: "Domain monitor", icon: "domain" },
+  { id: "044", kind: "link", label: "D1 console", icon: "database" },
+  { id: "046", kind: "records", label: "Route map", icon: "route" },
+  { id: "049", kind: "records", label: "Deployment checklist", icon: "deploy" },
+  { id: "050", kind: "records", label: "Usage ledger", icon: "usage" },
+  { id: "051", kind: "link", label: "Drive", icon: "drive" },
+  { id: "056", kind: "link", label: "Classroom", icon: "classroom" },
+  { id: "059", kind: "link", label: "Maps", icon: "map" },
+  { id: "060", kind: "link", label: "Photos", icon: "photo" },
+  { id: "058", kind: "link", label: "Translate", icon: "language" },
+  { id: "072", kind: "records", label: "Release calendar", icon: "calendar" },
+  { id: "071", kind: "link", label: "Endfield news", icon: "news" },
+  { id: "073", kind: "records", label: "Game library", icon: "games" },
+  { id: "074", kind: "records", label: "Graphics presets", icon: "display" },
+  { id: "095", kind: "link", label: "Account review", icon: "shield" },
+  { id: "092", kind: "calculator", label: "Calculator", icon: "calculator" },
+  { id: "093", kind: "qr", label: "QR creator", icon: "qr" },
+  { id: "096", kind: "records", label: "Passkey directory", icon: "key" },
 ] as const satisfies readonly Item[];
 export type ModuleId = (typeof moduleRegistry)[number]["id"];
 export interface ModulePreference {

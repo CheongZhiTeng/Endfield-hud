@@ -12,3 +12,7 @@ await copyFile(
   new URL("../public/EndfieldHUD-LICENSE.txt", import.meta.url),
   new URL("EndfieldHUD-LICENSE.txt", output),
 );
+await copyFile(
+  new URL("../public/QR-LICENSE.txt", import.meta.url),
+  new URL("QR-LICENSE.txt", output),
+);

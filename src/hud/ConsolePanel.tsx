@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import cover from "./cover.svg";
-import { Glyph } from "./Glyph";
+
 import { useText } from "./locale";
-import { descriptions, type Item, type ModuleId } from "./registry";
+import type { Item } from "./registry";
 import "./panel.css";
 
 function stamp(value: number) {
@@ -181,39 +181,19 @@ function Player({ inactive }: { inactive: boolean }) {
   );
 }
 
-function Preview({ item }: { item: Item }) {
-  const t = useText();
-  return (
-    <>
-      <small>
-        {t("Modules")} {item.id} &nbsp; / &nbsp; {t("Preview")}
-      </small>
-      <div className="module-icon">
-        <Glyph name={item.icon} />
-      </div>
-      <h2>{item.label}</h2>
-      <p>{t(descriptions[item.id as ModuleId])}</p>
-    </>
-  );
-}
-
+const Workspace = lazy(() => import("../modules/Workspace"));
 export function ConsolePanel({
   hidden,
   module,
   home,
-  reduced,
+  lock,
 }: {
   hidden: boolean;
   module?: Item;
   home: () => void;
-  reduced: boolean;
+  lock: (b: boolean) => void;
 }) {
   const t = useText();
-  const [previous, setPrevious] = useState(module);
-  useEffect(() => {
-    const timer = setTimeout(() => setPrevious(module), reduced ? 0 : 150);
-    return () => clearTimeout(timer);
-  }, [module, reduced]);
   return (
     <section
       className="console"
@@ -222,19 +202,10 @@ export function ConsolePanel({
       aria-label={t("Central panel")}
     >
       <Player inactive={!!module} />
-      {!reduced && previous && previous !== module && (
-        <div className="module-info outgoing" aria-hidden="true">
-          <Preview item={previous} />
-          <span className="load" />
-        </div>
-      )}
       {module && (
-        <div key={module.id} className="module-info" aria-live="polite">
-          <Preview item={module} />
-          <button type="button" className="load" aria-label={t("Music player")} onClick={home}>
-            ← &nbsp; {t("Music player")}
-          </button>
-        </div>
+        <Suspense fallback={<div role="status">{t("Loading")}</div>}>
+          <Workspace key={module.id} item={module} home={home} lock={lock} />
+        </Suspense>
       )}
     </section>
   );
