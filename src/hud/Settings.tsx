@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DataControls, TimeControls } from "./DataControls";
 import { DisplayControls } from "./DisplayControls";
-import { type Display, displayStore } from "./display";
+import { type Display, defaults } from "./display";
+import { useText } from "./locale";
+import { saveConfig } from "./preferences";
 import { destination, destinations, moduleLabel, type Preferences } from "./registry";
 
 export function Avatar({ image }: { image?: string }) {
@@ -32,8 +35,7 @@ export function Avatar({ image }: { image?: string }) {
   );
 }
 
-// Local preview only. Decode a raster image and keep a cropped copy in memory.
-async function cropAvatar(file: File) {
+async function loadAvatar(file: File) {
   if (file.size > 128 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
     throw Error();
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -42,41 +44,72 @@ async function cropAvatar(file: File) {
   const webp = tag.startsWith("RIFF") && tag.slice(8) === "WEBP";
   if (!png && !webp && !tag.startsWith("\xff\xd8\xff")) throw Error();
   const image = await createImageBitmap(file);
-  try {
-    if (image.width > 512 || image.height > 512) throw Error();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 160;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw Error();
-    const size = Math.min(image.width, image.height);
-    ctx.drawImage(
-      image,
-      (image.width - size) / 2,
-      (image.height - size) / 2,
-      size,
-      size,
-      0,
-      0,
-      160,
-      160,
-    );
-    return canvas.toDataURL("image/png");
-  } finally {
+  if (image.width > 512 || image.height > 512) {
     image.close();
+    throw Error();
   }
+  return image;
+}
+function cropAvatar(image: ImageBitmap, zoom: number, x: number, y: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 160;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error();
+  const size = Math.min(image.width, image.height) / zoom;
+  ctx.drawImage(
+    image,
+    (image.width - size) * x,
+    (image.height - size) * y,
+    size,
+    size,
+    0,
+    0,
+    160,
+    160,
+  );
+  return canvas.toDataURL("image/png");
 }
 
 interface Props {
   calibrate: () => void;
   value: Preferences;
+  base: Preferences;
+  warning: boolean;
+  previewProfile: (p: Preferences) => void;
   display: Display;
   preview: (value: Display) => void;
   onApply: (settings: Preferences, display: Display) => void;
   onClose: () => void;
 }
-export function Settings({ calibrate, value, display, preview, onApply, onClose }: Props) {
+export function Settings({
+  base,
+  warning,
+  previewProfile,
+  calibrate,
+  value,
+  display,
+  preview,
+  onApply,
+  onClose,
+}: Props) {
+  const t = useText();
+  const tabs = ["Profile", "Modules", "Display", "Motion", "Time", "Data"];
+  const [search, filter] = useState("");
+  const [source, setSource] = useState<ImageBitmap>();
+  useEffect(() => () => source?.close(), [source]);
+  const [crop, setCrop] = useState({ x: 0.5, y: 0.5, zoom: 1 });
+  const dragCrop = useRef<{ x: number; y: number }>(null);
+  const reorder = useRef<number | null>(null);
+  function adjust(x: number, y: number, zoom: number) {
+    if (!source) return;
+    x = Math.max(0, Math.min(1, x));
+    y = Math.max(0, Math.min(1, y));
+    setCrop({ x, y, zoom });
+    setDraft({ ...draft, avatar: cropAvatar(source, zoom, x, y) });
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(value);
+  useEffect(() => previewProfile(draft), [draft, previewProfile]);
   const [tab, setTab] = useState("profile");
   const scroll = useRef<{ x: number; top: number; active: boolean } | null>(null);
   function back() {
@@ -106,7 +139,10 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
     setBusy(true);
     setAvatarError(false);
     try {
-      const avatar = await cropAvatar(file);
+      const image = await loadAvatar(file);
+      setSource(image);
+      setCrop({ x: 0.5, y: 0.5, zoom: 1 });
+      const avatar = cropAvatar(image, 1, 0.5, 0.5);
       setDraft((current) => ({ ...current, avatar }));
     } catch {
       setAvatarError(true);
@@ -129,7 +165,7 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
     const next = modules.slice();
     const [current] = next.splice(index, 1);
     if (!current) return;
-    moved.current = { id: current.id, delta };
+    if (reorder.current === null) moved.current = { id: current.id, delta };
     next.splice(index + delta, 0, current);
     setDraft({ ...draft, modules: next });
   }
@@ -138,33 +174,32 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
     const name = draft.name.trim();
     if (!name) {
       setTab("profile");
-      setError("Enter a display name.");
+      setError(t("Enter a display name."));
       return;
     }
     const checked: Record<string, string> = {};
     for (const { id, label } of destinations) {
       const url = destination(links[id]);
-      if (!url) {
+      if (!url || !draft.labels[id]?.trim()) {
         setTab("profile");
-        setError(`Enter an HTTPS URL without embedded credentials for ${label}.`);
+        setError(`${t("Name and HTTPS URL required")} · ${label}`);
         return;
       }
       checked[id] = url;
     }
-    if (appearance !== display) {
-      setBusy(true);
-      setSaving(true);
-      try {
-        await displayStore(appearance);
-      } catch {
-        setError("Cannot save display settings. Check browser storage or cancel.");
-        return;
-      } finally {
-        setSaving(false);
-        setBusy(false);
-      }
+    const profile = { ...draft, name, links: checked, reduceMotion: appearance.reduceMotion };
+    setBusy(true);
+    setSaving(true);
+    try {
+      await saveConfig({ profile, display: appearance });
+    } catch {
+      setError(t("Could not save. Check browser storage."));
+      return;
+    } finally {
+      setSaving(false);
+      setBusy(false);
     }
-    onApply({ ...draft, name, links: checked, reduceMotion: appearance.reduceMotion }, appearance);
+    onApply(profile, appearance);
     dialog.current?.close();
   }
   return (
@@ -188,45 +223,42 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
       >
         <header>
           {tab !== "profile" && (
-            <button type="button" aria-label="Back" onClick={back}>
+            <button type="button" aria-label={t("Back")} onClick={back}>
               ←
             </button>
           )}
-          <h2 id="settings-title">Settings</h2>
+          <h2 id="settings-title">{t("Settings")}</h2>
+          <small>0{tabs.findIndex((k) => k.toLowerCase() === tab) + 1} / 06</small>
           <button
             type="button"
             disabled={saving}
-            aria-label="Close settings"
+            aria-label={t("Close settings")}
             onClick={() => dialog.current?.close()}
           >
             ×
           </button>
         </header>
         <div className="sections">
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={tab === "profile"}
-            onClick={() => setTab("profile")}
-          >
-            Profile &amp; links
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={tab === "modules"}
-            onClick={() => setTab("modules")}
-          >
-            Modules ({modules.filter((m) => m.enabled).length})
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={tab === "display"}
-            onClick={() => setTab("display")}
-          >
-            Display
-          </button>
+          {tabs.map((k) => (
+            <button
+              key={k}
+              type="button"
+              disabled={busy}
+              aria-pressed={tab === k.toLowerCase()}
+              onClick={() => {
+                setError("");
+                setTab(k.toLowerCase());
+              }}
+            >
+              {t(k)}
+            </button>
+          ))}
+          <i
+            aria-hidden="true"
+            style={{
+              transform: `translateX(${tabs.findIndex((k) => k.toLowerCase() === tab) * 100}%)`,
+            }}
+          />
         </div>
         <div
           className="settings-body"
@@ -236,7 +268,7 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
             if (
               innerHeight > innerWidth &&
               e.pointerType === "touch" &&
-              !(e.target as Element).closest('input[type="range"]')
+              !(e.target as Element).closest('input[type="range"],.grip,.crop')
             )
               scroll.current = {
                 x: e.clientX,
@@ -264,8 +296,38 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
             scroll.current = null;
           }}
         >
-          {tab === "display" ? (
+          {tab === "time" ? (
+            <TimeControls
+              value={draft}
+              change={setDraft}
+              reset={() =>
+                setDraft({
+                  ...draft,
+                  zone: base.zone,
+                  locale: base.locale,
+                  seconds: base.seconds,
+                  date: base.date,
+                  twelve: base.twelve,
+                })
+              }
+            />
+          ) : tab === "data" ? (
+            <DataControls
+              current={{ profile: draft, display: appearance }}
+              change={(next) => {
+                setDraft(next.profile);
+                updateAppearance(next.display);
+              }}
+              reset={() => {
+                setSource(undefined);
+                setDraft(base);
+                updateAppearance(defaults);
+                filter("");
+              }}
+            />
+          ) : tab === "display" || tab === "motion" ? (
             <DisplayControls
+              motion={tab === "motion"}
               calibrate={calibrate}
               value={appearance}
               change={updateAppearance}
@@ -273,54 +335,148 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
               setBusy={setBusy}
             />
           ) : tab === "modules" ? (
-            <ol className="order">
-              {modules.map(({ id, enabled }, index) => {
-                const label = moduleLabel(id);
-                return (
-                  <li key={id} data-module={id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={enabled}
-                        onChange={() => {
-                          setDraft({
-                            ...draft,
-                            modules: modules.map((item) =>
-                              item.id === id ? { id, enabled: !enabled } : item,
-                            ),
-                          });
+            <>
+              <div className="search">
+                <input
+                  type="search"
+                  aria-label={t("Search modules")}
+                  placeholder={t("Search modules")}
+                  value={search}
+                  onChange={(e) => filter(e.target.value)}
+                />
+                <span>{modules.filter((m) => m.enabled).length}/27</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft({
+                      ...draft,
+                      modules: base.modules.map((m) => modules.find((x) => x.id === m.id) ?? m),
+                    });
+                    filter("");
+                  }}
+                >
+                  {t("Restore order")}
+                </button>
+              </div>
+              <ol
+                className="order"
+                onPointerMove={(e) => {
+                  if (reorder.current === null || !e.currentTarget.hasPointerCapture(e.pointerId))
+                    return;
+                  const container = e.currentTarget.parentElement;
+                  if (container) {
+                    const box = container.getBoundingClientRect();
+                    const rotated = innerHeight > innerWidth;
+                    const point = rotated ? box.right - e.clientX : e.clientY - box.top;
+                    const size = rotated ? box.width : box.height;
+                    if (point < size * 0.1) container.scrollTop -= 14;
+                    if (point > size * 0.9) container.scrollTop += 14;
+                  }
+                  const row = document
+                    .elementFromPoint(e.clientX, e.clientY)
+                    ?.closest("li[data-index]");
+                  if (!row) return;
+                  const target = Number(row.getAttribute("data-index"));
+                  if (target !== reorder.current) {
+                    move(reorder.current, target - reorder.current);
+                    reorder.current = target;
+                  }
+                }}
+                onLostPointerCapture={() => {
+                  reorder.current = null;
+                }}
+              >
+                {modules.map(({ id, enabled }, index) => {
+                  const label = t(moduleLabel(id) ?? id);
+                  if (
+                    ![label, id, moduleLabel(id)]
+                      .join(" ")
+                      .toLowerCase()
+                      .includes(search.trim().toLowerCase())
+                  )
+                    return null;
+                  return (
+                    <li key={id} data-module={id} data-index={index}>
+                      <span
+                        className="grip"
+                        aria-hidden="true"
+                        onPointerDown={(e) => {
+                          e.currentTarget.closest("ol")?.setPointerCapture(e.pointerId);
+                          reorder.current = index;
                         }}
-                      />
-                      <small>{id}</small>
-                      {label}
-                    </label>
-                    <button
-                      type="button"
-                      aria-label={`Move ${label} up`}
-                      disabled={index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Move ${label} down`}
-                      disabled={index === modules.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      ↓
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+                      >
+                        ⠿
+                      </span>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={() => {
+                            setDraft({
+                              ...draft,
+                              modules: modules.map((item) =>
+                                item.id === id ? { id, enabled: !enabled } : item,
+                              ),
+                            });
+                          }}
+                        />
+                        <small>{id}</small>
+                        {label}
+                      </label>
+                      <button
+                        type="button"
+                        aria-label={`Move ${label} up`}
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${label} down`}
+                        disabled={index === modules.length - 1}
+                        onClick={() => move(index, 1)}
+                      >
+                        ↓
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
           ) : (
             <>
               <div className="identity">
-                <Avatar image={draft.avatar} />
+                <div
+                  className="crop"
+                  title={t("Drag to crop")}
+                  onPointerDown={(e) => {
+                    if (source) {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      dragCrop.current = { x: e.clientX, y: e.clientY };
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    const at = dragCrop.current;
+                    if (!source || !at || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                    const dx = e.clientX - at.x,
+                      dy = e.clientY - at.y,
+                      rotated = innerHeight > innerWidth;
+                    const size = Math.min(source.width, source.height) / crop.zoom;
+                    const ratio = size / e.currentTarget.getBoundingClientRect().width;
+                    adjust(
+                      crop.x - ((rotated ? dy : dx) * ratio) / Math.max(1, source.width - size),
+                      crop.y - ((rotated ? -dx : dy) * ratio) / Math.max(1, source.height - size),
+                      crop.zoom,
+                    );
+                    dragCrop.current = { x: e.clientX, y: e.clientY };
+                  }}
+                >
+                  <Avatar image={draft.avatar} />
+                </div>
                 <div>
                   <label>
-                    Display name
+                    {t("Display name")}
                     <input
                       type="text"
                       maxLength={24}
@@ -329,7 +485,7 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
                     />
                   </label>
                   <input
-                    aria-label="Choose avatar"
+                    aria-label={t("Choose avatar")}
                     type="file"
                     disabled={busy}
                     accept="image/png,image/jpeg,image/webp"
@@ -343,16 +499,33 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => setDraft({ ...draft, avatar: undefined })}
+                      onClick={() => {
+                        setSource(undefined);
+                        setDraft({ ...draft, avatar: undefined });
+                      }}
                     >
-                      Remove image
+                      {t("Remove image")}
                     </button>
                   )}
                 </div>
               </div>
+              {source && (
+                <label className="slider">
+                  {t("Drag to crop")} · {t("Zoom")}
+                  <input
+                    type="range"
+                    min="1"
+                    max="4"
+                    step=".05"
+                    value={crop.zoom}
+                    onChange={(e) => adjust(crop.x, crop.y, e.target.valueAsNumber)}
+                  />
+                  <span>{crop.zoom}×</span>
+                </label>
+              )}
               <p className="help" role={avatarError ? "alert" : undefined}>
-                {avatarError ? "Image rejected. " : ""}PNG, JPEG or WebP · Up to 128 KiB and 512 ×
-                512 px
+                {avatarError ? t("Image rejected.") : ""}PNG / JPEG / WebP · ≤ 128 KiB · ≤ 512 × 512
+                px
               </p>
               <label className="motion">
                 <input
@@ -362,14 +535,42 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
                     updateAppearance({ ...appearance, reduceMotion: e.target.checked })
                   }
                 />
-                Reduce motion
+                {t("Reduce motion")}
               </label>
-              <h3>Shortcut destinations</h3>
+              <label className="destination">
+                {t("Signature")}
+                <input
+                  type="text"
+                  maxLength={48}
+                  value={draft.signature}
+                  onChange={(e) => setDraft({ ...draft, signature: e.target.value })}
+                />
+              </label>
+              {(["card", "trim"] as const).map((k) => (
+                <label key={k} className="slider">
+                  {t(k === "card" ? "Card background" : "Card accent")}
+                  <input
+                    type="color"
+                    value={draft[k]}
+                    onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                  />
+                </label>
+              ))}
+              <h3>{t("Shortcut destinations")}</h3>
               {destinations.map(({ id, label }) => (
-                <label key={id} className="destination">
-                  {label}
+                <div key={id} className="destination">
+                  <input
+                    type="text"
+                    aria-label={`${t("Profile")} · ${id}`}
+                    maxLength={20}
+                    value={draft.labels[id]}
+                    onChange={(e) =>
+                      setDraft({ ...draft, labels: { ...draft.labels, [id]: e.target.value } })
+                    }
+                  />
                   <input
                     type="url"
+                    aria-label={label}
                     maxLength={2048}
                     autoComplete="off"
                     spellCheck={false}
@@ -378,19 +579,43 @@ export function Settings({ calibrate, value, display, preview, onApply, onClose 
                       setDraft({ ...draft, links: { ...links, [id]: e.target.value } })
                     }
                   />
-                </label>
+                </div>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSource(undefined);
+                  setDraft({
+                    ...draft,
+                    name: base.name,
+                    signature: base.signature,
+                    avatar: base.avatar,
+                    card: base.card,
+                    trim: base.trim,
+                    links: base.links,
+                    labels: base.labels,
+                  });
+                }}
+              >
+                {t("Restore profile")}
+              </button>
             </>
           )}
         </div>
         {error && <p role="alert">{error}</p>}
         <footer>
-          <span>{tab === "display" ? "Local display" : "Session settings"}</span>
+          <span>
+            {draft !== value || appearance !== display
+              ? t("Unsaved")
+              : warning
+                ? t("Storage unavailable")
+                : t("This browser")}
+          </span>
           <button type="button" disabled={saving} onClick={() => dialog.current?.close()}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" disabled={busy}>
-            Apply
+            {t("Apply")}
           </button>
         </footer>
       </form>

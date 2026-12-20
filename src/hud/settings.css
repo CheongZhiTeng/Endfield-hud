@@ -1,3 +1,40 @@
+.settings header small {
+  font: 18px monospace;
+  color: var(--accent);
+}
+.hud .profile {
+  border-right-color: var(--trim);
+}
+.hud .profile-mark {
+  color: var(--trim);
+}
+.profile strong small {
+  display: block;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0;
+}
+.hud .tile-group .surface {
+  opacity: var(--tile-opacity);
+}
+.hud .tile-label {
+  font-size: calc(1em * var(--label-scale));
+  overflow-wrap: anywhere;
+}
+.hud .clock small {
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clock em i {
+  display: block;
+  font: 16px monospace;
+}
+.clock span {
+  overflow-wrap: anywhere;
+}
 .hud .portrait {
   flex: none;
   overflow: hidden;
@@ -8,7 +45,8 @@
   height: 100%;
   object-fit: cover;
 }
-.profile strong {
+.hud .profile strong {
+  border-color: var(--trim);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -193,7 +231,7 @@
   grid-column: 2 / 4;
 }
 .settings input {
-  accent-color: #fae236;
+  accent-color: var(--accent);
   user-select: text;
   min-width: 0;
   font: inherit;
@@ -346,4 +384,128 @@
 .compact .settings input:is([type="text"], [type="url"]) {
   font-size: 24px;
   min-height: 76px;
+}
+
+.settings .sections {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  border-bottom: 2px solid #ffffff30;
+  padding-bottom: 4px;
+}
+.settings .sections i {
+  position: absolute;
+  bottom: -2px;
+  height: 4px;
+  width: calc(100% / 6);
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
+  transition: transform 0.22s var(--ease);
+}
+.hud .settings .sections button {
+  min-width: 0;
+  background: #151923dc;
+  color: #dddfe5;
+  font-size: 18px;
+  white-space: normal;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  padding: 3px 1px;
+  min-height: 52px;
+}
+.hud .settings .sections button[aria-pressed="true"] {
+  color: var(--accent);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 23%, #13151d), #171b22);
+}
+.hud.compact .settings .sections button {
+  min-height: 78px;
+  font-size: 19px;
+}
+.settings .search {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.settings input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  background: #111722;
+  border: 1px solid #ffffff60;
+  color: white;
+  padding: 10px;
+}
+.settings .grip {
+  touch-action: none;
+  cursor: grab;
+  font-size: 32px;
+  padding: 6px;
+}
+.settings .grip:active {
+  cursor: grabbing;
+  color: #007387;
+}
+.settings .crop {
+  touch-action: none;
+  cursor: move;
+}
+.settings .crop .portrait {
+  display: block;
+  pointer-events: none;
+}
+.settings select {
+  min-width: 0;
+  width: 100%;
+}
+.settings input[type="color"] {
+  height: 42px;
+  grid-column: 2 / 4;
+  padding: 0;
+  border: 0;
+}
+.settings .backup {
+  display: block;
+  margin-top: 12px;
+}
+.settings .diff {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+.settings .restore {
+  border-left: 4px solid var(--accent);
+}
+.settings .order label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings .order li:has(.grip:active) {
+  background: #fff7c8;
+}
+.hud[data-reduced="true"] .settings * {
+  animation: none;
+  transition: none;
+}
+.hud .settings button[type="submit"],
+.hud .console :is(.load, .play) {
+  color: var(--ink);
+}
+.hud .settings :is(h3, legend, header small),
+.hud .settings .sections button[aria-pressed="true"],
+.hud .clock em {
+  color: var(--highlight);
+}
+.hud .primary .tile-label {
+  width: 168px;
+  flex: none;
+  font-size: min(24px, calc(1em * var(--label-scale)));
+  white-space: normal;
+  line-height: 1.02;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hud .settings .order li:focus-within {
+  box-shadow: inset 0 0 0 2px #24272f;
 }

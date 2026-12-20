@@ -1,10 +1,19 @@
 # Endfield Private
 
-The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The 24-hour clock uses Asia/Kuala_Lumpur.
+The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The clock defaults to 24-hour time in Asia/Kuala_Lumpur.
 
-Use **Settings → Profile & links** to change the display name, choose a raster avatar, reduce motion or edit an HTTPS destination. The default avatar is neutral. The preview accepts JPEG, PNG or WebP up to 128 KiB and 512 × 512, decodes it locally and crops the centre to 160 × 160. **Apply** keeps the profile and links in page memory. **Cancel** discards the draft. D1 persistence, authenticated image handling and session controls belong to later phases.
+### Phase 6 · Personalization on this device
 
-**Settings → Modules** controls visibility and row-major order for the 27 approved entries in `src/hud/registry.ts`. The two-column menu virtualizes offscreen rows. Use the mouse wheel, a swipe or the keyboard. The rectangular buttons move along an arc. Each selection displays a preview in the dial. The actual tools and integrations belong to Phase 7. The entire HUD turns clockwise 90° in portrait mode.
+Settings opens inside the dial. **Apply** saves the whole draft in a single IndexedDB transaction for this browser and site. **Cancel** discards all edits, including live previews. Escape returns to Profile from another tab and exits from Profile. Editing keeps audio playing. Anyone with access to the same browser profile can see these settings. Use public HTTPS destinations and keep secrets out of the HUD.
+
+- **Profile** lets you change your display name, signature, card colors and the five shortcut names and destinations. Choose a JPEG, PNG or WebP up to 128 KiB and 512 × 512 pixels. Adjust zoom and drag the avatar before applying. Only the 160 × 160 crop is saved.
+- **Modules** searches the 27 approved entries by ID, English or localized title. Drag the grip, use the keyboard-accessible up/down buttons or toggle visibility. The menu previews changes immediately. Restore order retains hidden entries. The two-column menu virtualizes offscreen rows. Each selection opens a preview until Phase 7. The entire HUD turns clockwise 90° in portrait mode.
+- **Display** includes the theme color, panel opacity, scale, wallpaper and motion controls. Scaling from 80 to 120 percent respects the available screen space. Once the frame reaches its safe fit, the remaining magnification goes to tile labels.
+- **Motion** gives direct access to animation, camera, quality, optional synthesized UI sounds and tilt controls.
+- **Time** sets the UI language (English, Simplified Chinese, Traditional Chinese or Japanese), time zone, 12/24-hour clock, seconds and date format.
+- **Data** shows the browser's estimate of site storage. Export JSON includes the draft name, signature, labels, module layout, language, time and display preferences. Treat this file as personal. Links, avatar, wallpaper, sensor choice and music stay on the device. Import a version 1 JSON file up to 64 KiB, review changes, select **Use preview**, then **Apply**. Reset all requires confirmation and Apply. It clears custom URLs and images too.
+
+The existing endfield-appearance database retains legacy display values. Version 2 stores profile and display records together on Apply. Invalid records fall back independently. A failed save leaves the draft open. Clearing site data removes saved preferences. No sync or account service runs in this phase.
 
 **Music player** is the centre panel. Choose one or more local audio files, then press Play. The playlist lasts until reload. Audio continues while viewing other modules. Escape or the Music player button returns to the controls. The cover is an original SVG. No audio is bundled or uploaded.
 
@@ -15,8 +24,6 @@ Use **Settings → Profile & links** to change the display name, choose a raster
 The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating Kuala Lumpur clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Auto switches to a simpler scene on sustained slow frames. High retains every layer and Low keeps the foreground moving over a static background.
 
 On supported touch devices **Enable motion** requests orientation access. The first valid reading establishes the neutral angle. **Use touch** or denied access selects touch parallax. Missing readings for three seconds also select touch. Move a finger on the dial outside the controls to change the view. Menu swipes have their own inertial scroll. Use **Display → Calibrate**, close settings and hold the device still to reset the neutral angle. Turning the device resets calibration. The sensor choice is local and raw samples stay in memory. System reduced motion stops the sensor and all camera animations.
-
-Settings appear in the dial. Choose Profile & links, Modules or Display. Apply saves the changes, Cancel discards them. Escape returns from a subpage to Profile and another Escape exits. Playback continues while editing.
 
 The GitHub Pages demo uses sample destinations and a demo identity. Phase 5 covers Workers, D1, Passkey authentication and private sessions.
 

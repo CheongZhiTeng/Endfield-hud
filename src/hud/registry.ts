@@ -64,7 +64,18 @@ export function moduleLabel(id: ModuleId) {
 }
 
 export const destinations = [...shortcuts, { id: "mail", label: "Gmail", icon: "mail" }];
-export interface Preferences {
+export const personalization = {
+  signature: "",
+  card: "#095d70",
+  trim: "#59dae6",
+  labels: Object.fromEntries(destinations.map((d) => [d.id, d.label])) as Record<string, string>,
+  locale: "en-GB",
+  zone: "Asia/Kuala_Lumpur",
+  twelve: false,
+  seconds: true,
+  date: "long",
+};
+export interface Preferences extends Readonly<typeof personalization> {
   name: string;
   avatar?: string;
   reduceMotion: boolean;
@@ -72,6 +83,7 @@ export interface Preferences {
   modules: ModulePreference[];
 }
 export const initialSettings: Preferences = {
+  ...personalization,
   name: "Czt101027",
   reduceMotion: false,
   links: {

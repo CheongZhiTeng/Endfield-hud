@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -11,11 +12,14 @@ import {
 import { nextIndex, reveal } from "../navigation/input";
 import { fitStage, geometry, sample } from "../navigation/layout";
 import { useScroll } from "../navigation/useScroll";
+import { Clock } from "./Clock";
 import { ConsolePanel } from "./ConsolePanel";
-import { type Display, defaults as displayDefaults, displayStore, useObjectUrl } from "./display";
+import { type Display, defaults as displayDefaults, useObjectUrl } from "./display";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
+import { Locale, translate, useText } from "./locale";
 import { type MotionChoice, requestSensor, supported } from "./orientation";
+import { loadConfig, rememberSensor } from "./preferences";
 import { type Corners, menuPosition, primaryCorners, project } from "./projection";
 import {
   type Item,
@@ -26,6 +30,7 @@ import {
   visibleModules,
 } from "./registry";
 import { Avatar, Settings } from "./Settings";
+import { clickTone } from "./sound";
 import { useCamera } from "./useCamera";
 import "./hud.css";
 import "./settings.css";
@@ -89,6 +94,7 @@ function Tile({
   choose,
   onKeyDown,
 }: TileProps) {
+  const t = useText();
   const shortcut = corners && shortcutStyles(corners);
   return (
     <div className={`tile-group ${shortcut ? "primary" : "secondary"}`} style={position}>
@@ -98,7 +104,7 @@ function Tile({
         data-id={item.id}
         aria-label={item.label}
         aria-pressed={selected}
-        title={shortcut ? undefined : "Module preview"}
+        title={shortcut ? undefined : t("Module preview")}
         disabled={!enabled}
         tabIndex={tabIndex}
         onKeyDown={onKeyDown}
@@ -142,6 +148,7 @@ function Menu({
   selected: string;
   choose: (id: string) => void;
 }) {
+  const t = useText();
   const pitch = 108;
   const viewportHeight = 578;
   const viewport = pitch * 5;
@@ -186,7 +193,7 @@ function Menu({
   }
   return (
     <>
-      <nav aria-label="Module shortcuts" className="quick-actions">
+      <nav aria-label={t("Module shortcuts")} className="quick-actions">
         {quickActions.map(({ id, label, icon }) => {
           const index = items.findIndex((item) => item.id === id);
           return (
@@ -195,7 +202,7 @@ function Menu({
               type="button"
               className={icon}
               disabled={index < 0}
-              title={index < 0 ? "Enable this module in Settings" : items[index]?.label}
+              title={index < 0 ? t("Enable this module in Settings") : items[index]?.label}
               onClick={() => {
                 choose(id);
                 focusModule(index);
@@ -203,13 +210,13 @@ function Menu({
             >
               <span>
                 <Glyph name={icon} />
-                {label}
+                {t(label)}
               </span>
             </button>
           );
         })}
       </nav>
-      <nav aria-label="Modules" className="modules">
+      <nav aria-label={t("Modules")} className="modules">
         <div
           className="viewport"
           style={{ height: viewportHeight }}
@@ -217,7 +224,7 @@ function Menu({
           data-fade-bottom={hidden > 0 && position > 0}
           {...handlers}
         >
-          {items.length === 0 && <p className="empty-menu">Enable modules in Settings</p>}
+          {items.length === 0 && <p className="empty-menu">{t("Enable modules in Settings")}</p>}
           {tiles.map(({ entry, index, column, y, visible }) => {
             const item = items[index];
             if (!item) return null;
@@ -245,54 +252,51 @@ function Menu({
   );
 }
 
-const timeZone = "Asia/Kuala_Lumpur";
-const timeFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone,
-  hour: "2-digit",
-  minute: "2-digit",
-});
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone,
-  day: "2-digit",
-  month: "short",
-  weekday: "short",
-  year: "numeric",
-});
-function Clock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <time className="clock" dateTime={now.toISOString()}>
-      <small>
-        Kuala Lumpur <b>UTC+8</b>
-      </small>
-      <strong>{timeFormat.format(now)}</strong>
-      <em>{String(now.getUTCSeconds()).padStart(2, "0")}</em>
-      <span>{dayFormat.format(now)}</span>
-    </time>
-  );
-}
-
 export function Hud({ defaults }: { defaults: Preferences }) {
-  const [loaded, setLoaded] = useState<Display>();
+  const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadConfig>>>();
   useEffect(() => {
-    const fallback = () => setLoaded({ ...displayDefaults, reduceMotion: defaults.reduceMotion });
-    const timer = setTimeout(fallback, 500);
-    displayStore()
-      .then((value) => setLoaded((current) => current ?? value), fallback)
+    let active = true;
+    const fallback = () => {
+      if (active)
+        setLoaded((v) => v ?? { profile: defaults, display: displayDefaults, warning: true });
+    };
+    const timer = setTimeout(fallback, 4000);
+    loadConfig(defaults)
+      .then((v) => {
+        if (active) setLoaded((prev) => prev ?? v);
+      }, fallback)
       .finally(() => clearTimeout(timer));
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [defaults]);
-  return loaded ? <Dashboard defaults={defaults} loaded={loaded} /> : null;
+  return loaded ? (
+    <Dashboard
+      base={defaults}
+      warning={loaded.warning}
+      defaults={loaded.profile}
+      loaded={loaded.display}
+    />
+  ) : null;
 }
-
-function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Display }) {
+function Dashboard({
+  base,
+  warning,
+  defaults,
+  loaded,
+}: {
+  base: Preferences;
+  warning: boolean;
+  defaults: Preferences;
+  loaded: Display;
+}) {
+  const [draft, setDraft] = useState<Preferences>();
   const [display, setDisplay] = useState(loaded);
   const [preview, setPreview] = useState<Display>();
   const appearance = preview ?? display;
+  const rgb = Number.parseInt(appearance.accent.slice(1), 16);
+  const light = (rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114 > 139000;
   const wallpaper = useObjectUrl(appearance.wallpaper);
   const [hidden, setHidden] = useState(document.hidden);
   const [intro, setIntro] = useState(loaded.opening);
@@ -300,7 +304,19 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
   const [settings, apply] = useState(defaults);
   const [editing, edit] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const items = visibleModules(settings.modules);
+  const view = draft ?? settings;
+  const t = translate(view.locale);
+  const items = useMemo(
+    () =>
+      visibleModules(view.modules).map((item) => ({
+        ...item,
+        label: translate(view.locale)(item.label),
+      })),
+    [view.modules, view.locale],
+  );
+  useEffect(() => {
+    document.documentElement.lang = view.locale;
+  }, [view.locale]);
   function applySettings(next: typeof settings, appearance: Display) {
     setDisplay(appearance);
     if (next.modules.some((entry) => entry.id === selected && !entry.enabled)) choose("hub");
@@ -312,7 +328,17 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
     openExternal(settings.links[id]);
   }
 
-  const [{ scale, top, left, compact, rotated }, resize] = useState(dimensions);
+  const [frame, resize] = useState(dimensions);
+  const { compact, rotated } = frame;
+  const width = window.innerWidth,
+    height = window.innerHeight;
+  const scale = Math.min(
+    (frame.scale * appearance.zoom) / 100,
+    Math.max(width, height) / 1480,
+    Math.min(width, height) / (compact ? 790 : 866),
+  );
+  const left = width / 2 + ((frame.left - width / 2) * scale) / frame.scale;
+  const top = height / 2 + ((frame.top - height / 2) * scale) / frame.scale;
   const [selected, choose] = useState("hub");
   const stage = useRef<HTMLDivElement>(null);
   const reduced =
@@ -333,7 +359,7 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
     (sensor: MotionChoice) => {
       const next = { ...display, sensor };
       setDisplay(next);
-      void displayStore(next).catch(() => {
+      void rememberSensor(sensor).catch(() => {
         /* session-only when storage is blocked */
       });
     },
@@ -378,187 +404,219 @@ function Dashboard({ defaults, loaded }: { defaults: Preferences; loaded: Displa
     return () => window.removeEventListener("resize", update);
   }, []);
   return (
-    <main
-      className={compact ? "hud compact" : "hud"}
-      data-rotated={rotated}
-      aria-label="Endfield Private"
-      data-reduced={reduced}
-      data-intro={intro && !reduced}
-      data-ambient={appearance.ambient && !reduced && !hidden}
-      data-hidden={hidden}
-      data-reflections={appearance.reflections && !reduced}
-      data-editing={editing}
-      onPointerDownCapture={() => setIntro(false)}
-      onKeyDownCapture={() => setIntro(false)}
-      onWheelCapture={() => setIntro(false)}
-      style={
-        {
-          "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
-          "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
-          "--panel-scale": scale,
-          "--panel-turn": rotated ? "90deg" : "0deg",
-          "--intensity": appearance.animation / 100,
-          "--brightness": appearance.brightness / 100,
-          "--blur": `${appearance.blur}px`,
-        } as CSSProperties
-      }
-    >
-      <div
-        className="wallpaper"
-        data-custom={!!wallpaper}
-        aria-hidden="true"
-        style={wallpaper ? { backgroundImage: `url(${wallpaper})` } : undefined}
-      />
-      <div
-        className="scene"
+    <Locale.Provider value={view.locale}>
+      <main
+        onClickCapture={(e) => {
+          if (appearance.sound && (e.target as Element).closest("button"))
+            clickTone(appearance.volume);
+        }}
+        className={compact ? "hud compact" : "hud"}
+        data-rotated={rotated}
+        aria-label="Endfield Private"
+        data-reduced={reduced}
+        data-intro={intro && !reduced}
+        data-ambient={appearance.ambient && !reduced && !hidden}
+        data-hidden={hidden}
+        data-reflections={appearance.reflections && !reduced}
+        data-editing={editing}
+        onPointerDownCapture={() => setIntro(false)}
+        onKeyDownCapture={() => setIntro(false)}
+        onWheelCapture={() => setIntro(false)}
         style={
           {
-            left,
-            top,
-
-            transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
+            "--accent": appearance.accent,
+            "--ink": light ? "#101217" : "white",
+            "--highlight": light ? appearance.accent : "color-mix(in srgb,var(--accent) 42%,white)",
+            "--tile-opacity": appearance.opacity / 100,
+            "--card": view.card,
+            "--trim": view.trim,
+            "--label-scale": ((appearance.zoom / 100) * frame.scale) / scale,
+            "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
+            "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
+            "--panel-scale": scale,
+            "--panel-turn": rotated ? "90deg" : "0deg",
+            "--intensity": appearance.animation / 100,
+            "--brightness": appearance.brightness / 100,
+            "--blur": `${appearance.blur}px`,
           } as CSSProperties
         }
       >
-        <div className="stage" ref={stage}>
-          <Instrument />
-          <ConsolePanel module={module} home={home} reduced={reduced} hidden={prompt || editing} />
-          {prompt && (
-            <section aria-label="Motion controls" className="console motion-prompt">
-              <Glyph name="display" />
-              <h2>Tilt to explore</h2>
-              <p>Use device motion to shift the HUD. You can change this in Display.</p>
-              <button
-                type="button"
-                disabled={asking}
-                className="load"
-                onClick={async () => {
-                  setAsking(true);
-                  remember(await requestSensor());
-                  setAsking(false);
-                }}
-              >
-                Enable motion
-              </button>
-              <button type="button" disabled={asking} className="manual" onClick={fallback}>
-                Use touch
-              </button>
-            </section>
-          )}
-          <Clock />
-          <svg className="leads" viewBox="200 290 280 480" fill="none" aria-hidden="true">
-            {pulse > 0 && shortcutIndex >= 0 && (
-              <path
-                key={pulse}
-                className="pulse"
-                stroke="var(--accent)"
-                strokeWidth="4"
-                pathLength="1"
-                d={
-                  [
-                    "M309 314L395 350L416 353",
-                    "M253 451L341 481L364 481",
-                    "M226 607L326 594L364 597",
-                    "M261 732L352 747L414 747",
-                  ][shortcutIndex]
+        <div
+          className="wallpaper"
+          data-custom={!!wallpaper}
+          aria-hidden="true"
+          style={
+            wallpaper
+              ? {
+                  backgroundPosition: `${appearance.positionX}% ${appearance.positionY}%`,
+                  backgroundImage: `url(${wallpaper})`,
                 }
-              />
-            )}
-            <g className="wires" stroke="#e3e5eb" strokeWidth="1.4" opacity=".78" fill="none">
-              {[-6, -2, 2, 6].map((y) => (
-                <path
-                  key={y}
-                  transform={`translate(0 ${y})`}
-                  d="M309 314L395 350L416 353M253 451L341 481L364 481M226 607L326 594L364 597M261 732L352 747L414 747"
-                />
-              ))}
-            </g>
-          </svg>
-          <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
-            <g stroke="#d8d8cb" opacity=".43">
-              <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
-              <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
-            </g>
-            <g stroke="#f8df4e" strokeWidth="2">
-              <circle cx="338" cy="139" r="5" />
-              <circle cx="220" cy="1003" r="6" />
-            </g>
-          </svg>
-          <div className="utilities">
-            {(["settings", "mail"] as const).map((icon) => (
-              <button
-                key={icon}
-                ref={icon === "settings" ? settingsButton : undefined}
-                className="utility"
-                type="button"
-                aria-label={icon === "mail" ? "Gmail" : "Settings"}
-                aria-pressed={icon === "settings" ? editing : selected === icon}
-                aria-haspopup={icon === "settings" ? "dialog" : undefined}
-                onClick={() => (icon === "settings" ? edit(true) : launch(icon))}
-              >
-                <Glyph name={icon} />
-              </button>
-            ))}
-          </div>
-
-          <nav aria-label="Shortcuts">
-            {shortcuts.map((item, index) => {
-              const corners = primaryCorners[index];
-              return (
-                corners && (
-                  <Tile
-                    key={item.id}
-                    item={item}
-                    corners={corners}
-                    position={{ "--row": index } as CSSProperties}
-                    selected={selected === item.id}
-                    choose={launch}
-                  />
-                )
-              );
-            })}
-          </nav>
-          <div className="wordmark" aria-hidden="true">
-            ENDFIELD<small>HUD</small>
-          </div>
-          <div className="profile">
-            <Avatar image={settings.avatar} />
-            <strong title={settings.name}>{settings.name}</strong>
-            <svg aria-hidden="true" className="profile-mark" viewBox="0 0 52 52">
-              <path fill="#080f14" d="M2 14L26 0L50 14V39L26 52L2 39Z" />
-              <path
-                stroke="currentColor"
-                strokeWidth="4"
-                fill="none"
-                d="M13 36V16L22 21V41M23 13L31 18V36M32 10L40 15V31"
-              />
-            </svg>
-          </div>
-          <Menu
-            key={items.map((item) => item.id).join(",")}
-            items={items}
-            compact={compact}
-            rotated={rotated}
-            reduced={reduced}
-            selected={selected}
-            choose={choose}
-          />
-        </div>
-      </div>
-      {editing && (
-        <Settings
-          calibrate={() => calibrate((v) => v + 1)}
-          display={display}
-          preview={setPreview}
-          value={settings}
-          onApply={applySettings}
-          onClose={() => {
-            setPreview(undefined);
-            edit(false);
-            settingsButton.current?.focus({ preventScroll: true });
-          }}
+              : undefined
+          }
         />
-      )}
-    </main>
+        <div
+          className="scene"
+          style={
+            {
+              left,
+              top,
+
+              transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
+            } as CSSProperties
+          }
+        >
+          <div className="stage" ref={stage}>
+            <Instrument />
+            <ConsolePanel
+              module={module}
+              home={home}
+              reduced={reduced}
+              hidden={prompt || editing}
+            />
+            {prompt && (
+              <section aria-label={t("Motion controls")} className="console motion-prompt">
+                <Glyph name="display" />
+                <h2>{t("Tilt to explore")}</h2>
+                <p>{t("Use device motion to shift the HUD. You can change this in Display.")}</p>
+                <button
+                  type="button"
+                  disabled={asking}
+                  className="load"
+                  onClick={async () => {
+                    setAsking(true);
+                    remember(await requestSensor());
+                    setAsking(false);
+                  }}
+                >
+                  {t("Enable motion")}
+                </button>
+                <button type="button" disabled={asking} className="manual" onClick={fallback}>
+                  {t("Use touch")}
+                </button>
+              </section>
+            )}
+            <Clock config={view} />
+            <svg className="leads" viewBox="200 290 280 480" fill="none" aria-hidden="true">
+              {pulse > 0 && shortcutIndex >= 0 && (
+                <path
+                  key={pulse}
+                  className="pulse"
+                  stroke="var(--accent)"
+                  strokeWidth="4"
+                  pathLength="1"
+                  d={
+                    [
+                      "M309 314L395 350L416 353",
+                      "M253 451L341 481L364 481",
+                      "M226 607L326 594L364 597",
+                      "M261 732L352 747L414 747",
+                    ][shortcutIndex]
+                  }
+                />
+              )}
+              <g className="wires" stroke="#e3e5eb" strokeWidth="1.4" opacity=".78" fill="none">
+                {[-6, -2, 2, 6].map((y) => (
+                  <path
+                    key={y}
+                    transform={`translate(0 ${y})`}
+                    d="M309 314L395 350L416 353M253 451L341 481L364 481M226 607L326 594L364 597M261 732L352 747L414 747"
+                  />
+                ))}
+              </g>
+            </svg>
+            <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
+              <g stroke="#d8d8cb" opacity=".43">
+                <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
+                <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
+              </g>
+              <g stroke="#f8df4e" strokeWidth="2">
+                <circle cx="338" cy="139" r="5" />
+                <circle cx="220" cy="1003" r="6" />
+              </g>
+            </svg>
+            <div className="utilities">
+              {(["settings", "mail"] as const).map((icon) => (
+                <button
+                  key={icon}
+                  ref={icon === "settings" ? settingsButton : undefined}
+                  className="utility"
+                  type="button"
+                  aria-label={icon === "mail" ? view.labels.mail : t("Settings")}
+                  aria-pressed={icon === "settings" ? editing : selected === icon}
+                  aria-haspopup={icon === "settings" ? "dialog" : undefined}
+                  onClick={() => (icon === "settings" ? edit(true) : launch(icon))}
+                >
+                  <Glyph name={icon} />
+                </button>
+              ))}
+            </div>
+
+            <nav aria-label={t("Shortcuts")}>
+              {shortcuts.map((item, index) => {
+                const corners = primaryCorners[index];
+                return (
+                  corners && (
+                    <Tile
+                      key={item.id}
+                      item={{ ...item, label: view.labels[item.id] || item.label }}
+                      corners={corners}
+                      position={{ "--row": index } as CSSProperties}
+                      selected={selected === item.id}
+                      choose={launch}
+                    />
+                  )
+                );
+              })}
+            </nav>
+            <div className="wordmark" aria-hidden="true">
+              ENDFIELD<small>HUD</small>
+            </div>
+            <div className="profile">
+              <Avatar image={view.avatar} />
+              <strong title={view.name}>
+                {settings.name}
+                {view.signature && <small>{view.signature}</small>}
+              </strong>
+              <svg aria-hidden="true" className="profile-mark" viewBox="0 0 52 52">
+                <path fill="#080f14" d="M2 14L26 0L50 14V39L26 52L2 39Z" />
+                <path
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  fill="none"
+                  d="M13 36V16L22 21V41M23 13L31 18V36M32 10L40 15V31"
+                />
+              </svg>
+            </div>
+            <Menu
+              key={items.map((item) => item.id).join(",")}
+              items={items}
+              compact={compact}
+              rotated={rotated}
+              reduced={reduced}
+              selected={selected}
+              choose={choose}
+            />
+          </div>
+        </div>
+        {editing && (
+          <Settings
+            calibrate={() => calibrate((v) => v + 1)}
+            display={display}
+            preview={setPreview}
+            value={settings}
+            base={base}
+            warning={warning}
+            previewProfile={setDraft}
+            onApply={applySettings}
+            onClose={() => {
+              setPreview(undefined);
+              setDraft(undefined);
+              edit(false);
+              settingsButton.current?.focus({ preventScroll: true });
+            }}
+          />
+        )}
+      </main>
+    </Locale.Provider>
   );
 }

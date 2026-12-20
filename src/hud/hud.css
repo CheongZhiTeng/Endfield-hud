@@ -374,7 +374,7 @@
   background:
     linear-gradient(135deg, #14171fed 0 51%, #04161e73 51% 62%, transparent 62%),
     repeating-linear-gradient(45deg, transparent 0 9px, #40dded24 9px 10px),
-    linear-gradient(108deg, #11141af2 45%, #095d70d9);
+    linear-gradient(108deg, #11141af2 45%, color-mix(in srgb, var(--card) 85%, transparent));
   border: 1px solid #5bcadaad;
   border-right: 4px solid #67e8f2;
   border-radius: 2px 16px 16px 2px;

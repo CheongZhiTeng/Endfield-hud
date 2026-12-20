@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 
 import type { MotionChoice } from "./orientation";
 export const defaults = {
+  accent: "#ffeb49",
+  zoom: 100,
+  opacity: 100,
+  positionX: 50,
+  positionY: 50,
+  sound: false,
+  volume: 30,
   smoothing: 70,
   sensitivity: 60,
   sensor: "ask" as MotionChoice,
@@ -19,29 +26,17 @@ export const defaults = {
 };
 export type Display = typeof defaults;
 
-// Store only appearance, never profile, shortcuts or local audio.
-export function displayStore(value?: Display) {
-  return new Promise<Display>((resolve, reject) => {
-    const request = indexedDB.open("endfield-appearance", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("preferences");
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("Storage busy"));
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction("preferences", value ? "readwrite" : "readonly");
-      const store = tx.objectStore("preferences");
-      const op = value ? store.put(value, "display") : store.get("display");
-      tx.oncomplete = () => resolve(value ?? { ...defaults, ...op.result });
-      tx.onabort = () => reject(tx.error);
-      db.close();
-    };
-  });
-}
-
 export async function decodeWallpaper(file: File) {
   if (
     file.size > 12 * 1024 * 1024 ||
     !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+  )
+    throw Error();
+  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  if (
+    !head.startsWith("\x89PNG\r\n\x1a\n") &&
+    !head.startsWith("\xff\xd8\xff") &&
+    !(head.startsWith("RIFF") && head.slice(8) === "WEBP")
   )
     throw Error();
   const image = await createImageBitmap(file);

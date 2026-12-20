@@ -1,8 +1,9 @@
 import { createRoot } from "react-dom/client";
 import { Hud } from "../src/hud/Hud";
-import { moduleRegistry, type Preferences } from "../src/hud/registry";
+import { moduleRegistry, type Preferences, personalization } from "../src/hud/registry";
 
 const demo: Preferences = {
+  ...personalization,
   name: "Demo Operator",
   reduceMotion: false,
   links: {

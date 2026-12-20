@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import cover from "./cover.svg";
 import { Glyph } from "./Glyph";
+import { useText } from "./locale";
 import { descriptions, type Item, type ModuleId } from "./registry";
 import "./panel.css";
 
@@ -9,6 +10,7 @@ function stamp(value: number) {
 }
 
 function Player({ inactive }: { inactive: boolean }) {
+  const t = useText();
   const picker = useRef<HTMLInputElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [tracks, setTracks] = useState<File[]>([]);
@@ -59,7 +61,7 @@ function Player({ inactive }: { inactive: boolean }) {
         ref={picker}
         hidden
         type="file"
-        aria-label="Local audio files"
+        aria-label={t("Local audio files")}
         accept="audio/*"
         multiple
         onChange={(e) => {
@@ -99,13 +101,13 @@ function Player({ inactive }: { inactive: boolean }) {
               <i />
               <i />
             </span>
-            {playing ? "Now playing" : "Local audio"}
-            {current && ` / ${index + 1} of ${tracks.length}`}
+            {playing ? t("Now playing") : t("Local audio")}
+            {current && ` / ${index + 1} / ${tracks.length}`}
           </small>
           <strong title={current?.name}>
             {error
-              ? "Cannot play this file"
-              : (current?.name.replace(/\.[^.]*$/, "") ?? "Music player")}
+              ? t("Cannot play this file")
+              : (current?.name.replace(/\.[^.]*$/, "") ?? t("Music player"))}
           </strong>
         </div>
       </div>
@@ -113,7 +115,7 @@ function Player({ inactive }: { inactive: boolean }) {
         <div className="timeline">
           {stamp(position)}
           <input
-            aria-label="Track position"
+            aria-label={t("Track position")}
             type="range"
             min={0}
             max={duration}
@@ -133,7 +135,7 @@ function Player({ inactive }: { inactive: boolean }) {
           <>
             <button
               type="button"
-              aria-label="Previous track"
+              aria-label={t("Previous track")}
               disabled={tracks.length < 2}
               onClick={() => next(-1)}
             >
@@ -144,7 +146,7 @@ function Player({ inactive }: { inactive: boolean }) {
             <button
               className="play"
               type="button"
-              aria-label={playing ? "Pause" : "Play"}
+              aria-label={t(playing ? "Pause" : "Play")}
               onClick={toggle}
             >
               <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -153,7 +155,7 @@ function Player({ inactive }: { inactive: boolean }) {
             </button>
             <button
               type="button"
-              aria-label="Next track"
+              aria-label={t("Next track")}
               disabled={tracks.length < 2}
               onClick={() => next(1)}
             >
@@ -166,13 +168,13 @@ function Player({ inactive }: { inactive: boolean }) {
         <button
           className={current && !error ? "replace" : "load"}
           type="button"
-          aria-label="Choose audio"
+          aria-label={t("Choose audio")}
           onClick={() => picker.current?.click()}
         >
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M2 6h10l4 4h12v3H6L2 24ZM7 15h24l-5 12H2Z" />
           </svg>
-          {(!current || error) && "Choose audio"}
+          {(!current || error) && t("Choose audio")}
         </button>
       </div>
     </div>
@@ -180,14 +182,17 @@ function Player({ inactive }: { inactive: boolean }) {
 }
 
 function Preview({ item }: { item: Item }) {
+  const t = useText();
   return (
     <>
-      <small>Module {item.id} &nbsp; / &nbsp; Preview</small>
+      <small>
+        {t("Modules")} {item.id} &nbsp; / &nbsp; {t("Preview")}
+      </small>
       <div className="module-icon">
         <Glyph name={item.icon} />
       </div>
       <h2>{item.label}</h2>
-      <p>{descriptions[item.id as ModuleId]}</p>
+      <p>{t(descriptions[item.id as ModuleId])}</p>
     </>
   );
 }
@@ -203,13 +208,19 @@ export function ConsolePanel({
   home: () => void;
   reduced: boolean;
 }) {
+  const t = useText();
   const [previous, setPrevious] = useState(module);
   useEffect(() => {
     const timer = setTimeout(() => setPrevious(module), reduced ? 0 : 150);
     return () => clearTimeout(timer);
   }, [module, reduced]);
   return (
-    <section className="console" inert={hidden} data-obscured={hidden} aria-label="Central panel">
+    <section
+      className="console"
+      inert={hidden}
+      data-obscured={hidden}
+      aria-label={t("Central panel")}
+    >
       <Player inactive={!!module} />
       {!reduced && previous && previous !== module && (
         <div className="module-info outgoing" aria-hidden="true">
@@ -220,8 +231,8 @@ export function ConsolePanel({
       {module && (
         <div key={module.id} className="module-info" aria-live="polite">
           <Preview item={module} />
-          <button type="button" className="load" aria-label="Music player" onClick={home}>
-            ← &nbsp; Music player
+          <button type="button" className="load" aria-label={t("Music player")} onClick={home}>
+            ← &nbsp; {t("Music player")}
           </button>
         </div>
       )}
