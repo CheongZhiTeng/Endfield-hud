@@ -17,6 +17,9 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
   const element = useRef<HTMLDivElement>(null);
   const [motion] = useState(() => new ScrollMotion());
   const [position, setPosition] = useState(1);
+  // The lab consumes every sample. The HUD paints transforms directly and
+  // asks React to rebind only at row, focusability or edge transitions.
+  const paint = useRef<((value: number) => boolean) | null>(null);
   const frame = useRef(0);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
@@ -24,7 +27,8 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
   const update = useCallback(
     function draw() {
       frames.cancel(frame.current);
-      setPosition(motion.advance(seconds()));
+      const next = motion.advance(seconds());
+      if (!paint.current || paint.current(next)) setPosition(next);
       if (motion.animating) frame.current = frames.request(draw);
     },
     [motion],
@@ -52,15 +56,37 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     if (!node) return;
     if (reduced || motion.animating || drag.current) jump((1 - motion.target) * hidden);
     drag.current = null;
+    let height = 0,
+      revision = -1,
+      sum = 0,
+      pending = 0;
+    function invalidate() {
+      height = 0;
+    }
+    const resize = new ResizeObserver(invalidate);
+    resize.observe(node);
+    const scaleChange = new MutationObserver(invalidate);
+    const scene = node.closest(".scene");
+    if (scene) scaleChange.observe(scene, { attributes: true, attributeFilter: ["style"] });
+    function flush() {
+      const delta = sum;
+      pending = sum = 0;
+      if (delta && !drag.current?.scale) scroll(delta);
+    }
     function wheel(event: WheelEvent) {
       if (event.ctrlKey || !hidden || !node || drag.current?.scale) return;
-      const box = node.getBoundingClientRect();
-      const height = rotated ? box.width : box.height;
+      if (!height || revision !== frames.state.revision) {
+        const box = node.getBoundingClientRect();
+        height = rotated ? box.width : box.height;
+        revision = frames.state.revision;
+      }
       if (!height) return;
       const pixels = wheelPixels(event.deltaY, event.deltaMode, height);
       if (pixels) {
         event.preventDefault();
-        scroll((pixels * viewport) / height);
+        sum += (pixels * viewport) / height;
+        if (reduced) flush();
+        else if (!pending) pending = frames.request(flush);
       }
     }
     // A browser fling after a captured drag can consume the next tap.
@@ -71,6 +97,9 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     node.addEventListener("touchmove", preventFling, { passive: false });
     node.addEventListener("wheel", wheel, { passive: false });
     return () => {
+      frames.cancel(pending);
+      resize.disconnect();
+      scaleChange.disconnect();
       node.removeEventListener("touchmove", preventFling);
       node.removeEventListener("wheel", wheel);
       frames.cancel(frame.current);
@@ -142,6 +171,7 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
   }
   return {
     motion,
+    paint,
     position,
     jump,
     scroll,

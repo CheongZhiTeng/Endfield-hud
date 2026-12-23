@@ -74,8 +74,7 @@ const centres = [
   [1385, 688],
   [1336, 810],
 ] as const;
-function curve(axis: 0 | 1, row: number) {
-  const i = Math.min(centres.length - 2, Math.max(0, Math.floor(row)));
+function coefficients(axis: 0 | 1, i: number) {
   const start = centres[i],
     end = centres[i + 1];
   if (!start || !end) throw new RangeError("Invalid row");
@@ -84,13 +83,23 @@ function curve(axis: 0 | 1, row: number) {
   const delta = end[axis] - start[axis];
   const a = before ? (end[axis] - before[axis]) / 2 : delta;
   const b = after ? (after[axis] - start[axis]) / 2 : delta;
-  const t = row - i;
-  if (t < 0) return { value: start[axis] + a * t, slope: a };
-  if (t > 1) return { value: end[axis] + b * (t - 1), slope: b };
   const quadratic = 3 * delta - 2 * a - b;
   const cubic = a + b - 2 * delta;
+  return { start: start[axis], end: end[axis], a, b, quadratic, cubic };
+}
+const curves = ([0, 1] as const).map((axis) =>
+  centres.slice(1).map((_, i) => coefficients(axis, i)),
+);
+function curve(axis: 0 | 1, row: number) {
+  const i = Math.min(centres.length - 2, Math.max(0, Math.floor(row)));
+  const segment = curves[axis]?.[i];
+  if (!segment) throw new RangeError("Invalid row");
+  const { start, end, a, b, quadratic, cubic } = segment;
+  const t = row - i;
+  if (t < 0) return { value: start + a * t, slope: a };
+  if (t > 1) return { value: end + b * (t - 1), slope: b };
   return {
-    value: start[axis] + t * (a + t * (quadratic + t * cubic)),
+    value: start + t * (a + t * (quadratic + t * cubic)),
     slope: a + t * (2 * quadratic + 3 * t * cubic),
   };
 }

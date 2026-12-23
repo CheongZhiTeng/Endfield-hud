@@ -208,18 +208,47 @@ function Menu({
     depths: [0, 0, 0, 0, 0, 0, 0, 0],
   });
   const { hidden } = layout;
-  const { position, motion, handlers, jump } = useScroll(hidden, viewportHeight, reduced, rotated);
+  const { position, motion, handlers, jump, paint } = useScroll(
+    hidden,
+    viewportHeight,
+    reduced,
+    rotated,
+  );
   const tiles = sample(items, layout, position);
   const activeRow = Math.floor(items.findIndex((item) => item.id === selected) / 2);
-  const indicator =
-    activeRow < 0
-      ? undefined
-      : Math.max(-28, Math.min(28, (activeRow - ((1 - position) * hidden) / pitch - 2) * 12));
   const menuRef = handlers.ref;
+  // A new integer row changes the pool. Half steps change button visibility.
+
   useLayoutEffect(() => {
-    if (indicator !== undefined)
-      bearing(menuRef.current?.closest<HTMLElement>(".stage"), indicator);
-  }, [indicator, menuRef]);
+    const menu = menuRef.current;
+    if (!menu) return;
+    const rows = Array.from(menu.querySelectorAll<HTMLElement>(".menu-row"), (node) => ({
+      node,
+      index: Number(node.dataset.row),
+    }));
+    const stage = menu.closest<HTMLElement>(".stage");
+    let previous = position;
+    function project(value: number) {
+      const offset = ((1 - value) * hidden) / pitch;
+      for (const { node, index } of rows)
+        node.style.transform = menuRowPosition(index - offset, compact).transform;
+      if (activeRow >= 0)
+        bearing(stage, Math.max(-28, Math.min(28, (activeRow - offset - 2) * 12)));
+      const last = ((1 - previous) * hidden) / pitch;
+      const changed =
+        Math.floor(offset) !== Math.floor(last) ||
+        Math.ceil(offset - 0.5) !== Math.ceil(last - 0.5) ||
+        previous < 1 !== value < 1 ||
+        previous > 0 !== value > 0;
+      previous = value;
+      return changed;
+    }
+    paint.current = project;
+    project(motion.position);
+    return () => {
+      paint.current = null;
+    };
+  }, [menuRef, activeRow, hidden, compact, paint, motion, position]);
   const active =
     tiles.find((t) => t.visible && t.entry.id === selected) ?? tiles.find((t) => t.visible);
   const [focus, setFocus] = useState<string>();
@@ -282,14 +311,14 @@ function Menu({
         >
           {items.length === 0 && <p className="empty-menu">{t("Enable modules in Settings")}</p>}
           {tiles.map(
-            ({ entry, index, row, column, y, visible }) =>
+            ({ entry, index, row, column, visible }) =>
               column === 0 && (
                 <div
                   className="menu-row"
+                  data-row={row}
                   key={entry.id}
                   style={
                     {
-                      ...menuRowPosition(y / pitch - 0.5, compact),
                       "--row": row,
                     } as CSSProperties
                   }
