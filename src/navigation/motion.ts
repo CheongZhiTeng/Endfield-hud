@@ -4,6 +4,13 @@ export const moduleTransition = "300ms cubic-bezier(.18,.72,.26,1)";
 export const standardEasing = "cubic-bezier(.2,.8,.2,1)";
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 
+// Match the original 65% weighting at 60 Hz, independent of touch sampling rate.
+export function touchVelocity(previous: number, delta: number, elapsed: number) {
+  const dt = Math.max(0.001, elapsed);
+  const weight = 1 - 0.35 ** (60 * dt);
+  return previous + weight * (delta / dt - previous);
+}
+
 export class ScrollMotion {
   position = 1;
   target = 1;

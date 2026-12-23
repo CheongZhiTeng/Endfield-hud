@@ -17,7 +17,7 @@ export function sameVersion(a: Row | undefined, b: Row | undefined) {
 }
 
 export function useDraft(id: RecordId) {
-  const { update, beforeLeave } = useTools();
+  const { changeRow, beforeLeave } = useTools();
   const t = useText();
   const [draft, edit] = useState<Row>();
   const [status, setStatus] = useState("");
@@ -43,13 +43,12 @@ export function useDraft(id: RecordId) {
         const original = base.current;
         const fresh = { ...row, updated: Math.max(Date.now(), (original?.updated ?? 0) + 1) };
         let conflict = false;
-        const saved = await update(id, (list) => {
-          const latest = list.find((r) => r.key === row.key);
+        const saved = await changeRow(id, row.key, (latest) => {
           if (!sameVersion(original, latest)) {
             conflict = true;
             throw new Conflict();
           }
-          return latest ? list.map((r) => (r === latest ? fresh : r)) : [fresh, ...list];
+          return fresh;
         });
         if (!saved) {
           fail(conflict ? "Changed elsewhere" : "Storage unavailable");
@@ -67,7 +66,7 @@ export function useDraft(id: RecordId) {
       writing.current = undefined;
     });
     return writing.current;
-  }, [id, update]);
+  }, [id, changeRow]);
 
   const close = useCallback(() => {
     clearTimeout(timer.current);

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { nextIndex, reveal, wheelPixels } from "../src/navigation/input";
 import { fitStage, geometry, pairAt, sample } from "../src/navigation/layout";
-import { ScrollMotion } from "../src/navigation/motion";
+import { ScrollMotion, touchVelocity } from "../src/navigation/motion";
+
+it("preserves touch momentum across different sampling rates", () => {
+  for (const rate of [60, 120, 240]) {
+    let velocity = 0;
+    for (let i = 0; i < rate / 15; i++) velocity = touchVelocity(velocity, -900 / rate, 1 / rate);
+    expect(velocity).toBeCloseTo(-900 * (1 - 0.35 ** 4), 8);
+  }
+  expect(Number.isFinite(touchVelocity(0, 4, 0))).toBe(true);
+});
 
 const metrics = { step: 54, scale: 2, viewport: 540, depths: [3, 4, 5, 6, 7, 8, 9] };
 const items = Array.from({ length: 100 }, (_, i) => ({ id: String(i), label: "Fixture" }));

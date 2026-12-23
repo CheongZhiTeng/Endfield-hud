@@ -65,13 +65,19 @@ export function moduleLabel(id: ModuleId) {
 }
 
 export const destinations = [...shortcuts, { id: "mail", label: "Gmail", icon: "mail" }];
+export function browserLocale(language: string) {
+  const tag = language.toLowerCase();
+  if (/^ja(-|$)/.test(tag)) return "ja";
+  if (/^zh(-|$)/.test(tag)) return /-(hant|tw|hk|mo)($|-)/.test(tag) ? "zh-TW" : "zh-CN";
+  return "en-GB";
+}
 export const personalization = {
   signature: "",
   card: "#095d70",
   trim: "#59dae6",
   labels: Object.fromEntries(destinations.map((d) => [d.id, d.label])) as Record<string, string>,
-  locale: "en-GB",
-  zone: "Asia/Kuala_Lumpur",
+  locale: browserLocale(globalThis.navigator?.language ?? "en"),
+  zone: "auto",
   twelve: false,
   seconds: true,
   date: "long",
@@ -85,10 +91,10 @@ export interface Preferences extends Readonly<typeof personalization> {
 }
 export const initialSettings: Preferences = {
   ...personalization,
-  name: "Czt101027",
+  name: "Operator",
   reduceMotion: false,
   links: {
-    repos: "https://github.com/CheongZhiTeng?tab=repositories",
+    repos: "",
     youtube: "https://www.youtube.com/",
     spotify: "https://open.spotify.com/",
     hub: "https://fysamcs.github.io/",

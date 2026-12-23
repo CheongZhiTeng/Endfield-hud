@@ -19,7 +19,7 @@ import {
   services,
   today,
 } from "./model";
-import { type Change, Conflict, type Scope, transact } from "./store";
+import { type Change, Conflict, mutateRow, type Scope, transact } from "./store";
 export function useRuntime(zone: string, volume: number) {
   const [data, setData] = useState<Snapshot>(empty);
   const [status, setStatus] = useState("Loading");
@@ -54,17 +54,49 @@ export function useRuntime(zone: string, volume: number) {
     },
     [refresh],
   );
+  const changeRow = useCallback(
+    async (id: RecordId, key: string, edit?: (latest: Row | undefined) => Row | undefined) => {
+      try {
+        const row = await mutateRow(id, key, edit);
+        setData((prev) => {
+          const list = prev.lists[id] ?? [];
+          const index = list.findIndex((r) => r.key === key);
+          const next = row
+            ? index < 0
+              ? [row, ...list]
+              : list.with(index, row)
+            : list.filter((r) => r.key !== key);
+          return { ...prev, lists: { ...prev.lists, [id]: next } };
+        });
+        if (edit) {
+          channel.current?.postMessage({ id, key });
+          setStatus("Saved");
+        }
+        return true;
+      } catch (error) {
+        if (error instanceof Conflict) {
+          await refresh(undefined, id).catch(() => {});
+          setStatus("Changed elsewhere");
+        } else setStatus("Storage unavailable");
+        return false;
+      }
+    },
+    [refresh],
+  );
   useEffect(() => {
     void run();
     if (typeof BroadcastChannel === "undefined") return;
-    const updates = new BroadcastChannel("endfield-tools-v2");
+    const updates = new BroadcastChannel("endfield-tools-v3");
     channel.current = updates;
-    updates.onmessage = ({ data }) => void run(undefined, data ?? undefined);
+    updates.onmessage = ({ data }) => {
+      if (data && typeof data === "object") void changeRow(data.id, data.key);
+      else void run(undefined, data ?? undefined);
+    };
     return () => {
       channel.current = null;
       updates.close();
     };
-  }, [run]);
+  }, [run, changeRow]);
   useEffect(() => {
     const update = () => setDay(today(zone));
     update();
@@ -140,6 +172,7 @@ export function useRuntime(zone: string, volume: number) {
     run,
     status,
     update,
+    changeRow,
     setLink,
     timer,
     setTimer,

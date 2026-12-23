@@ -16,6 +16,7 @@ import {
 import { useTools } from "./runtime";
 import { Conflict } from "./store";
 import { sameVersion, useDraft } from "./useDraft";
+import { useSearch } from "./useSearch";
 
 function monthGrid(month: string) {
   const start = Date.parse(`${month}-01`);
@@ -160,7 +161,7 @@ function blank(id: RecordId): Row {
   return { values, key: crypto.randomUUID(), done: false, updated: Date.now(), days: [] };
 }
 export default function Records({ id, expand }: { id: RecordId; expand: () => void }) {
-  const { data, update, status } = useTools();
+  const { data, update, changeRow, status } = useTools();
   const t = useText();
   const rows = data.lists[id] ?? [];
   const { draft, begin, modify, submit, leave, close, error, draftStatus } = useDraft(id);
@@ -169,6 +170,7 @@ export default function Records({ id, expand }: { id: RecordId; expand: () => vo
   const [filter, select] = useState("");
   const [page, paginate] = useState(0);
   const pageSize = 30;
+  const matches = useSearch(rows, search);
   const { options, visible } = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const options =
@@ -179,10 +181,13 @@ export default function Records({ id, expand }: { id: RecordId; expand: () => vo
           : id === "005"
             ? Array.from(new Set(rows.map((r) => r.values.group).filter((x): x is string => !!x)))
             : undefined;
+    if (matches === null) return { options, visible: [] };
     const visible = rows.filter(
       (r) =>
-        (!needle ||
-          Object.values(r.values).some((value) => value.toLowerCase().includes(needle))) &&
+        (matches
+          ? matches.has(r.key)
+          : !needle ||
+            Object.values(r.values).some((value) => value.toLowerCase().includes(needle))) &&
         (!filter ||
           (id === "002"
             ? r.done
@@ -201,16 +206,13 @@ export default function Records({ id, expand }: { id: RecordId; expand: () => vo
     if (["042", "072", "002"].includes(id))
       visible.sort((a, b) => (a.values.due || "z").localeCompare(b.values.due || "z"));
     return { options, visible };
-  }, [rows, id, search, filter]);
+  }, [rows, id, search, filter, matches]);
   const last = Math.max(0, Math.ceil(visible.length / pageSize) - 1);
   const current = Math.min(page, last);
   function patch(key: string, change: (row: Row) => Partial<Row>) {
-    return update(id, (list) => {
-      const latest = list.find((r) => r.key === key);
+    return changeRow(id, key, (latest) => {
       if (!latest) throw new Conflict();
-      return list.map((r) =>
-        r === latest ? { ...r, ...change(r), updated: Math.max(r.updated + 1, Date.now()) } : r,
-      );
+      return { ...latest, ...change(latest), updated: Math.max(latest.updated + 1, Date.now()) };
     });
   }
   function start(row: Row) {
@@ -400,7 +402,9 @@ export default function Records({ id, expand }: { id: RecordId; expand: () => vo
         </div>
       )}
       {!visible.length && (
-        <div className="empty-tool">{t(search || filter ? "No matches" : "No entries")}</div>
+        <div className="empty-tool">
+          {t(matches === null ? "Loading" : search || filter ? "No matches" : "No entries")}
+        </div>
       )}
       {last > 0 && (
         <div className="bar pages">
@@ -452,15 +456,9 @@ export default function Records({ id, expand }: { id: RecordId; expand: () => vo
                 aria-label={t("Delete")}
                 onClick={() => {
                   if (confirm(t("Delete entry?")))
-                    void update(id, (list) => {
-                      if (
-                        !sameVersion(
-                          row,
-                          list.find((r) => r.key === row.key),
-                        )
-                      )
-                        throw new Conflict();
-                      return list.filter((r) => r.key !== row.key);
+                    void changeRow(id, row.key, (latest) => {
+                      if (!sameVersion(row, latest)) throw new Conflict();
+                      return undefined;
                     });
                 }}
               >

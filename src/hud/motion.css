@@ -57,6 +57,14 @@
   transform-origin: 0 0;
   transform-box: view-box;
 }
+.instrument > .tick-track {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+}
+.hud[data-ambient="true"][data-low="false"] .tick-strip {
+  will-change: transform;
+}
 .bearing {
   rotate: var(--bearing, -158deg);
   transition: rotate 0.3s var(--ease);
@@ -68,9 +76,7 @@
   animation: rotation 82s linear infinite;
 }
 .hud[data-ambient="true"] .tick-track {
-  /* A 0.2-degree step moves a tick by 1.4 design pixels. Use a
-     half of that to avoid repainting the entire dial for every tiny angular change. */
-  animation: rotation 180s steps(3600) reverse infinite;
+  animation: rotation 180s linear reverse infinite;
 }
 .hud[data-ambient="true"] .scanner {
   animation:
@@ -253,7 +259,7 @@
   height: 49%;
   left: 4%;
   top: 13%;
-  background: radial-gradient(closest-side, #ffae4a80, transparent);
+  background: radial-gradient(closest-side, var(--haze-color, #ffae4a80), transparent);
   pointer-events: none;
 }
 .hud[data-ambient="true"]:where([data-low="false"]) .wallpaper::after {
@@ -272,13 +278,27 @@
 .glint {
   position: absolute;
   inset: -25%;
+  overflow: clip;
+}
+/* The 118° reflection occupies 30..62% of the diagonal. Rotate just this
+   band inside the original moving clip. Keep the stops in the same places. */
+.glint::before {
+  content: "";
+  position: absolute;
+  --projection: calc(cos(28deg) + sin(28deg));
+  left: 50%;
+  top: 50%;
+  width: calc(32% * var(--projection));
+  height: calc(100% * var(--projection));
+  transform: translate(-50%, -50%) rotate(28deg) translateX(-12.5%);
   background: linear-gradient(
-    118deg,
-    transparent 30%,
-    #fff2d810 43%,
-    #f1f6ff16 44%,
-    transparent 62%
+    to right,
+    transparent,
+    #fff2d810 40.625%,
+    #f1f6ff16 43.75%,
+    transparent
   );
+  will-change: transform;
 }
 .hud[data-reflections="false"] .glint,
 .hud[data-low="true"] :is(.glint, .scanner),
@@ -350,18 +370,6 @@
     background: linear-gradient(125deg, #e9e8df, #fffdf5 45%, #c3c4c5);
   }
 }
-.hud[data-tier="1"] .orbit {
-  animation-timing-function: steps(1230);
-}
-.hud[data-tier="1"] .tick-track {
-  animation-timing-function: steps(1440);
-}
-.hud[data-tier="1"] .scanner {
-  animation-timing-function: steps(210), steps(105);
-}
-.hud[data-tier="1"] .wallpaper::after {
-  animation-timing-function: steps(180);
-}
 .hud[data-low="true"] .wallpaper[data-custom="true"] {
   filter: blur(min(2px, var(--blur)));
 }
@@ -398,4 +406,64 @@
 }
 .hud .quick-actions button[aria-pressed="true"]::before {
   background: linear-gradient(#75620c, #574809 61%, #fffbb2 62%, #ffea22);
+}
+.instrument > .bezel {
+  inset: 0;
+  transform-origin: center;
+}
+.hud:not(.compact)[data-reduced="false"][data-tier="0"] :is(.dial-face, .terrain) {
+  will-change: transform;
+}
+.hud[data-hidden="true"] *::after {
+  animation-play-state: paused;
+}
+
+/* Move the parent so subpixel offsets do not invalidate the artwork. */
+.wallpaper-pan,
+.trace-pan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hud[data-reduced="false"] .scene {
+  touch-action: pinch-zoom;
+}
+
+/* Apply the same brightness to each source before blending. The opaque
+   landscape now includes its shade, so only the smaller haze needs to move. */
+.hud[data-ambient="true"][data-low="false"][data-intro="false"] .wallpaper[data-custom="false"] {
+  opacity: 1;
+  --haze-tint: color-mix(in srgb, #ffae4a calc(100% * var(--brightness)), #020305);
+  --haze-color: color-mix(in srgb, var(--haze-tint) 50.196%, transparent);
+}
+.hud[data-ambient="true"][data-low="false"][data-intro="false"]
+  .wallpaper[data-custom="false"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(2 3 5 / calc(1 - var(--brightness)));
+}
+
+/* Keep the CSS pass until the first complete WebGL frame, including recovery. */
+.dial-face > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.dial-face[data-renderer="webgl2"] {
+  overflow: visible;
+}
+.dial-face[data-renderer="webgl2"] > canvas {
+  visibility: visible;
+}
+.hud .instrument .dial-face[data-renderer="webgl2"] .terrain {
+  visibility: hidden;
+}
+.dial-face[data-renderer="webgl2"] .glint,
+.dial-face[data-renderer="webgl2"]::after {
+  display: none;
 }

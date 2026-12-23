@@ -1,6 +1,6 @@
-import { type CSSProperties, memo } from "react";
+import { type CSSProperties, memo, useEffect, useRef } from "react";
 
-const ticks = Array.from({ length: 60 }, (_, i) => i * 6);
+const tickSectors = Array.from({ length: 12 }, (_, i) => i * 30);
 const markers = [-40, 50, 135, 216];
 const sectors: readonly [number, number][] = [
   [-173, 44],
@@ -17,11 +17,130 @@ function arc(start: number, length: number, r: number) {
   return `M${point(start)} A${r} ${r} 0 0 1 ${point(start + length)}`;
 }
 
-export const Instrument = memo(function Instrument() {
+// Small displays benefit from sharing one raster surface. At desktop scale,
+// keep rotating artwork separate from the static metal and tick details.
+function Layer({
+  compact,
+  name,
+  children,
+  angle = 0,
+}: {
+  compact: boolean;
+  name: "orbit" | "scanner" | "tick-strip";
+  children: React.ReactNode;
+  angle?: number;
+}) {
+  // Keep each transparent moving texture close to its painted bounds.
+  // The origin stays at (0,0) in dial coordinates even outside the texture.
+  const [x, y, w, h] =
+    name === "orbit"
+      ? ([410, -24, 48, 48] as const)
+      : name === "scanner"
+        ? ([380, -8, 64, 208] as const)
+        : ([390, -88, 26, 176] as const);
+  return compact ? (
+    <g className={name} stroke="#f6dd76">
+      {children}
+    </g>
+  ) : (
+    <svg
+      aria-hidden="true"
+      className={`bezel ${name}`}
+      style={{
+        left: 500 + x,
+        top: 500 + y,
+        width: w,
+        height: h,
+        transformOrigin: `${-x}px ${-y}px`,
+        rotate: `${angle}deg`,
+      }}
+      viewBox={`${x} ${y} ${w} ${h}`}
+      fill="none"
+      stroke="#f6dd76"
+    >
+      {children}
+    </svg>
+  );
+}
+// One shared rotation keeps every strip in phase. The five marks of each
+// 30° sector occupy x=393..412, y=±85 in its unrotated local coordinates.
+function Ticks({ compact }: { compact: boolean }) {
+  function marks(angle: number) {
+    return [-12, -6, 0, 6, 12].map((offset) => {
+      const tick = ((angle + offset + 360) % 360) / 6;
+      return (
+        <path
+          key={offset}
+          style={{ "--tick": tick } as CSSProperties}
+          d={offset === 0 ? "M402 0H412" : "M402 0H406"}
+          transform={`rotate(${compact ? tick * 6 : offset})`}
+          opacity={offset === 0 ? ".5" : ".2"}
+          stroke="#f8cf50"
+          strokeWidth="1.5"
+        />
+      );
+    });
+  }
+  if (compact) return <g className="tick-track">{tickSectors.map(marks)}</g>;
+  return (
+    <div className="tick-track">
+      {tickSectors.map((angle) => (
+        <Layer compact={false} name="tick-strip" key={angle} angle={angle}>
+          {marks(angle)}
+        </Layer>
+      ))}
+    </div>
+  );
+}
+
+const prototypeRequested = new URLSearchParams(location.search).get("renderer") === "webgl2";
+
+export const Instrument = memo(function Instrument({
+  compact,
+  passScale,
+}: {
+  compact: boolean;
+  passScale: number;
+}) {
+  const face = useRef<HTMLDivElement>(null);
+  // Reuse the context through zoom previews and orientation changes.
+  const surface = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const target = face.current;
+    if (!prototypeRequested || !target || !passScale) return;
+    surface.current ??= document.createElement("canvas");
+    const canvas = surface.current;
+    const controller = new AbortController();
+    void import("./dialPass")
+      .then(({ mountDial }) => mountDial(target, canvas, passScale, controller.signal))
+      .catch((error) => console.warn("Keeping CSS dial", error));
+    return () => controller.abort();
+  }, [passScale]);
+
+  const layers = (
+    <>
+      <Ticks compact={compact} />
+      <Layer compact={compact} name="scanner">
+        <path d={arc(0, 26, 433)} stroke="#fffad1" strokeWidth="4" />
+        <path d={arc(0, 6, 433)} stroke="#fff" strokeWidth="8" />
+      </Layer>
+      {[-53, 8, 202].map((deg) => (
+        <Layer key={deg} compact={compact} name="orbit" angle={deg}>
+          <path
+            transform={compact ? `rotate(${deg})` : undefined}
+            d="M416 0L452 -18V18Z"
+            strokeWidth="2.5"
+            fill="#191915bb"
+          />
+        </Layer>
+      ))}
+    </>
+  );
+
   return (
     <div className="instrument" aria-hidden="true">
       <div className="housing" />
-      <div className="dial-face">
+      <div className="dial-face" ref={face}>
         <svg aria-hidden="true" className="terrain" viewBox="-400 -400 800 800" fill="none">
           <defs>
             <path
@@ -82,19 +201,7 @@ export const Instrument = memo(function Instrument() {
             <circle r="465" stroke="#d1b868" opacity=".23" />
             <circle r="440" opacity=".16" />
             <circle r="485" opacity=".1" />
-            <g className="tick-track">
-              {ticks.map((deg) => (
-                <path
-                  key={deg}
-                  style={{ "--tick": deg / 6 } as CSSProperties}
-                  d={deg % 30 === 0 ? "M402 0H412" : "M402 0H406"}
-                  transform={`rotate(${deg})`}
-                  opacity={deg % 30 === 0 ? ".5" : ".2"}
-                  stroke="#f8cf50"
-                  strokeWidth="1.5"
-                />
-              ))}
-            </g>
+
             <g className="segments">
               {sectors.map(([start, length]) => (
                 <path key={start} d={arc(start, length, 433)} strokeWidth="10" opacity=".97" />
@@ -125,28 +232,16 @@ export const Instrument = memo(function Instrument() {
             <path d={arc(11, 62, 401)} strokeWidth="2" opacity=".42" />
             <path d={arc(52, 72, 435)} strokeWidth="2" opacity=".45" />
             <path d={arc(53, 22, 457)} strokeWidth="2" strokeDasharray="3 4" />
-            <g className="scanner">
-              <path d={arc(0, 26, 433)} stroke="#fffad1" strokeWidth="4" />
-              <path d={arc(0, 6, 433)} stroke="#fff" strokeWidth="8" />
-            </g>
+
             <g className="bearing">
               <path d={arc(-6, 12, 417)} strokeWidth="4" />
               <path d="M401 0L427 -13V13Z" fill="#ffeb49" />
             </g>
-            <g className="orbit">
-              {[-53, 8, 202].map((deg) => (
-                <path
-                  key={deg}
-                  transform={`rotate(${deg})`}
-                  d="M416 0L452 -18V18Z"
-                  strokeWidth="2.5"
-                  fill="#191915bb"
-                />
-              ))}
-            </g>
           </g>
+          {compact && layers}
         </g>
       </svg>
+      {!compact && layers}
     </div>
   );
 });

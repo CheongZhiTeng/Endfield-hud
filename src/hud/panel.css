@@ -252,9 +252,47 @@
 .compact .timeline {
   height: 94px;
 }
+.hud .console.repo-setup .load {
+  width: 390px;
+}
 .hud .console .load:enabled:hover {
   filter: brightness(1.12);
 }
 .hud[data-reduced="false"] .console .load:enabled:active {
   translate: 0 3px;
+}
+.storage-notice {
+  z-index: 1;
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 18px 22px 10px;
+  background: #10131af2;
+  font-size: 22px;
+  line-height: 1.25;
+  border-top: 3px solid var(--accent);
+}
+.hud .storage-notice > button.notice-button {
+  display: block;
+  color: var(--accent);
+  min-height: 54px;
+  min-width: 110px;
+  font-weight: bold;
+}
+.hud .storage-notice > button.notice-button:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.hud.compact .storage-notice > button.notice-button {
+  min-height: 96px;
+}
+.repo-setup {
+  gap: 12px;
+  font-size: 30px;
+}
+.repo-setup input {
+  font: inherit;
+  width: 380px;
+  padding: 14px;
+  background: #13181f;
+  color: white;
+  border: 1px solid var(--accent);
 }

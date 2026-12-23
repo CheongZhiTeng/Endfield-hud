@@ -2,9 +2,8 @@
   "files": {
     "includes": [
       "src/**",
-      "preview/**",
-      "!preview/dist",
       "tests/**",
+      "*.mjs",
       "*.ts",
       "*.json",
       "index.html",

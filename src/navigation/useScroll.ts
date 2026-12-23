@@ -1,13 +1,13 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { wheelPixels } from "./input";
-import { ScrollMotion } from "./motion";
+import { ScrollMotion, touchVelocity } from "./motion";
 
 const seconds = () => performance.now() / 1000;
 interface Drag {
   id: number;
   start: number;
   last: number;
-  active: boolean;
+  scale: number;
   velocity: number;
   time: number;
 }
@@ -52,7 +52,7 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     if (reduced || motion.animating || drag.current) jump((1 - motion.target) * hidden);
     drag.current = null;
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey || !hidden || !node || drag.current?.active) return;
+      if (event.ctrlKey || !hidden || !node || drag.current?.scale) return;
       const box = node.getBoundingClientRect();
       const height = rotated ? box.width : box.height;
       if (!height) return;
@@ -64,7 +64,7 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     }
     // A browser fling after a captured drag can consume the next tap.
     function preventFling(event: TouchEvent) {
-      if (event.touches.length === 1 && drag.current?.active && event.cancelable)
+      if (event.touches.length === 1 && drag.current?.scale && event.cancelable)
         event.preventDefault();
     }
     node.addEventListener("touchmove", preventFling, { passive: false });
@@ -88,37 +88,39 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
         id: event.pointerId,
         start: coordinate(event),
         last: coordinate(event),
-        active: false,
+        scale: 0,
         velocity: 0,
-        time: seconds(),
+        time: event.timeStamp / 1000,
       };
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const pointer = drag.current;
     if (!pointer || event.pointerId !== pointer.id) return;
     const current = coordinate(event);
-    if (!pointer.active) {
+    if (!pointer.scale) {
       if (Math.abs(current - pointer.start) < 5) return;
+      // The HUD camera is locked for the duration of a menu gesture.
+      const box = event.currentTarget.getBoundingClientRect();
+      const height = rotated ? box.width : box.height;
+      if (!height) return;
+      pointer.scale = viewport / height;
       event.currentTarget.setPointerCapture(pointer.id);
-      pointer.active = true;
       suppressClick.current = true;
     }
-    const box = event.currentTarget.getBoundingClientRect();
-    const delta = ((current - pointer.last) * viewport) / (rotated ? box.width : box.height);
+    const delta = (current - pointer.last) * pointer.scale;
     pointer.last = current;
-    const now = seconds();
+    const sample = event.timeStamp / 1000;
     if (event.pointerType === "touch")
-      pointer.velocity =
-        0.35 * pointer.velocity + (0.65 * delta) / Math.max(1 / 60, now - pointer.time);
-    pointer.time = now;
-    motion.drag(delta / hidden, hidden, now, reduced);
+      pointer.velocity = touchVelocity(pointer.velocity, delta, sample - pointer.time);
+    pointer.time = sample;
+    motion.drag(delta / hidden, hidden, seconds(), reduced);
     update();
   }
   function finish(event: PointerEvent<HTMLDivElement>) {
     if (drag.current?.id !== event.pointerId) return;
-    const { active, velocity, time } = drag.current;
+    const { scale, velocity, time } = drag.current;
     drag.current = null;
-    if (!active) return;
+    if (!scale) return;
     if (event.type === "pointercancel") motion.reset(motion.position);
     else {
       const now = seconds();
@@ -126,7 +128,7 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
       if (
         event.type === "pointerup" &&
         !reduced &&
-        now - time < 0.09 &&
+        event.timeStamp / 1000 - time < 0.09 &&
         Math.abs(velocity) > 130 &&
         motion.position > 0 &&
         motion.position < 1
@@ -152,7 +154,7 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
         if (event.target === event.currentTarget) finish(event);
       },
       onPointerLeave(event: PointerEvent<HTMLDivElement>) {
-        if (!drag.current?.active) finish(event);
+        if (!drag.current?.scale) finish(event);
       },
       onClickCapture(event: React.MouseEvent) {
         if (suppressClick.current && event.detail > 0) {

@@ -11,6 +11,13 @@ function stamp(value: number) {
 
 function Player({ inactive }: { inactive: boolean }) {
   const t = useText();
+  const [notice, dismiss] = useState(() => {
+    try {
+      return !localStorage.getItem("hud-storage-notice");
+    } catch {
+      return true;
+    }
+  });
   const picker = useRef<HTMLInputElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [tracks, setTracks] = useState<File[]>([]);
@@ -92,6 +99,27 @@ function Player({ inactive }: { inactive: boolean }) {
       />
       <div className="album">
         <img src={cover} alt="" />
+        {notice && !current && (
+          <aside className="storage-notice">
+            {t(
+              "Only this browser stores your data. Export backups in Settings → Data before clearing site data.",
+            )}
+            <button
+              className="notice-button"
+              type="button"
+              onClick={() => {
+                dismiss(false);
+                try {
+                  localStorage.setItem("hud-storage-notice", "1");
+                } catch {
+                  /* Keep dismissal in memory. */
+                }
+              }}
+            >
+              {t("Got it")}
+            </button>
+          </aside>
+        )}
         <div className="track">
           <small>
             <span className="meter" aria-hidden="true">

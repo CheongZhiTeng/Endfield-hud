@@ -94,6 +94,16 @@ test("settings stay in the dial and return to the selected preview", async ({ pa
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect(page.locator(".hud")).toHaveAttribute("data-rotated", String(width < height));
+    // A landscape-to-landscape resize keeps the same rotation attribute.
+    await expect
+      .poll(() =>
+        page
+          .locator(".dial-face")
+          .evaluate((el) =>
+            Math.round(el.getBoundingClientRect().x + el.getBoundingClientRect().width / 2),
+          ),
+      )
+      .toBeGreaterThan(width * 0.4);
     const box = await dialog.boundingBox();
     const dial = await page.locator(".dial-face").boundingBox();
     if (!box || !dial) throw Error("Missing dial");
@@ -107,4 +117,39 @@ test("settings stay in the dial and return to the selected preview", async ({ pa
   await button(page, "Apply").click();
   await expect(page.locator(".hud")).toHaveAttribute("data-low", "true");
   await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
+});
+
+test("a continuous touch moves the camera past the initial contact point", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "Use touch").tap();
+  await expect(button(page, "Choose audio")).toBeVisible();
+  const session = await page.context().newCDPSession(page);
+  const stage = page.locator(".stage");
+  const point = async (type: "touchStart" | "touchMove", x: number) =>
+    session.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y: 260 }] });
+  await point("touchStart", 95);
+  await page.waitForTimeout(650);
+  const initial = await stage.evaluate((el) => el.style.translate);
+  for (const x of [140, 170, 205, 242, 280]) await point("touchMove", x);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect
+    .poll(() => stage.evaluate((el) => Number.parseFloat(el.style.translate.split(" ")[1] ?? "0")))
+    .toBeLessThan(-2);
+  expect(Number.parseFloat(initial.split(" ")[1] ?? "0")).toBeGreaterThan(2);
+});
+test("sensor recovery uses the new neutral angle after motion is reenabled", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "Enable motion").tap();
+  await sensor(page, 0, 0);
+  await sensor(page, 10, 2);
+  await expect(page.locator(".stage")).not.toHaveCSS("rotate", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".stage")).toHaveCSS("rotate", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".hud")).toHaveAttribute("data-reduced", "false");
+  await sensor(page, 20, 4);
+  await page.waitForTimeout(250);
+  await expect(page.locator(".stage")).toHaveCSS("rotate", "none");
+  await sensor(page, 30, 4);
+  await expect(page.locator(".stage")).not.toHaveCSS("rotate", "none");
 });

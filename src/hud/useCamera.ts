@@ -2,7 +2,7 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { cameraRotation } from "../navigation/camera";
 import type { Display } from "./display";
 import { axis, gravity, localAxes, supported } from "./orientation";
-import { adaptiveQuality, type Tier } from "./quality";
+import { followWeight } from "./quality";
 
 export function useCamera(
   stage: RefObject<HTMLDivElement | null>,
@@ -16,7 +16,7 @@ export function useCamera(
 ) {
   const { perspective, parallax, animation, smoothing, sensitivity, sensor, quality, reflections } =
     display;
-  const autoTier = useRef<Tier>(0);
+
   const origin = useRef<
     { angles: readonly [number, number]; calibration: number; rotated: boolean } | undefined
   >(undefined);
@@ -24,12 +24,12 @@ export function useCamera(
     const node = stage.current;
     const root = node?.closest<HTMLElement>(".hud");
     if (!node || !root) return;
-    const wallpaper = root.querySelector<HTMLElement>(".wallpaper");
+    const wallpaper = root.querySelector<HTMLElement>(".wallpaper-pan");
     const reflection = reflections ? node.querySelector<HTMLElement>(".glint") : null;
     const planes = [
       [wallpaper, -42, -28],
       [node, 27, 19],
-      [node.querySelector<SVGSVGElement>(".traces"), -3, -2],
+      [node.querySelector<HTMLElement>(".trace-pan"), -3, -2],
       [node.querySelector<HTMLElement>(".instrument"), -17, -12],
       [node.querySelector<HTMLElement>(".dial-face"), 4, 4],
       [node.querySelector<HTMLElement>(".console"), 5, 4],
@@ -44,12 +44,9 @@ export function useCamera(
       frame = 0,
       last = 0,
       locked = false;
-    let tier: Tier = quality === "auto" ? autoTier.current : quality === "high" ? 0 : 2;
-    const applyQuality = () => {
-      root.dataset.tier = String(tier);
-      root.dataset.low = String(tier === 2);
-    };
-    applyQuality();
+    const low = quality === "low";
+    root.dataset.low = String(low);
+    root.dataset.tier = low ? "2" : "0";
     const strength = (animation / 100) * (compact ? 0.52 : 1);
     function paint() {
       if (!node) return;
@@ -59,23 +56,27 @@ export function useCamera(
       const depth = (parallax / 100) * strength;
       for (const [el, dx, dy] of planes) {
         if (!el) continue;
-        // Separately moving descendants force repeated rasterization of a
-        // perspective-transformed scene on software renderers. Keep two planes.
-        const active = tier === 0 || el === node || el === wallpaper;
-        el.style.translate = active && (x || y) ? `${x * dx * depth}px ${y * dy * depth}px` : "";
+        const active = !low || el === node || el === wallpaper;
+        if (!active && !el.style.translate) continue;
+        const left = (x * dx * depth).toFixed(3);
+        const top = (y * dy * depth).toFixed(3);
+        el.style.translate = active && (x || y) ? `${left}px ${top}px` : "";
       }
     }
+    // Coalesce all pointer/sensor input for the next display refresh.
+    // Settling cancels the loop; CSS continues animating the ambient layers.
     function stop() {
       cancelAnimationFrame(frame);
       frame = last = 0;
     }
     function draw(time: number) {
-      const dt = last ? time - last : 16;
+      const elapsed = last ? time - last : 0;
       last = time;
-      const k = 1 - Math.exp(-Math.min(dt, 100) / (15 + smoothing * 0.82));
+      const distance = Math.hypot(tx - x, ty - y);
+      const k = followWeight(elapsed, distance, smoothing);
       x += (tx - x) * k;
       y += (ty - y) * k;
-      if (Math.hypot(tx - x, ty - y) < 0.003) {
+      if (distance * (1 - k) < 0.001) {
         x = tx;
         y = ty;
         stop();
@@ -86,7 +87,15 @@ export function useCamera(
       if (locked) return;
       tx = Math.max(-1, Math.min(1, a));
       ty = Math.max(-1, Math.min(1, b));
-      if (!frame && Math.hypot(x - tx, y - ty) > 0.002) frame = requestAnimationFrame(draw);
+      if (!frame && Math.hypot(x - tx, y - ty) > 0.002) {
+        // Start responding in the input task. Do not assume a 60 Hz display.
+        const first = followWeight(8, Math.hypot(x - tx, y - ty), smoothing);
+        x += (tx - x) * first;
+        y += (ty - y) * first;
+        paint();
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
+      }
     }
     function point(e: PointerEvent) {
       aim(
@@ -98,9 +107,14 @@ export function useCamera(
       );
     }
     let touch: number | undefined;
+    let pointer: number | undefined;
     function down(e: PointerEvent) {
-      const control = (e.target as Element).closest(".viewport, button, input, dialog,select");
-      locked = !!control || !e.isPrimary || e.pointerType === "mouse";
+      if (!e.isPrimary) return;
+      pointer = e.pointerId;
+      const control = (e.target as Element).closest(
+        ".viewport, button, input, dialog,select,textarea,label",
+      );
+      locked = !!control || e.pointerType === "mouse";
       if (locked) {
         stop();
         touch = undefined;
@@ -115,12 +129,14 @@ export function useCamera(
       if ((e.pointerType === "mouse" && !e.buttons) || touch === e.pointerId) point(e);
     }
     function up(e: PointerEvent) {
-      if (e.isPrimary) {
+      if (e.pointerId === pointer) {
+        pointer = undefined;
         locked = false;
         touch = undefined;
       }
     }
     function reset() {
+      pointer = undefined;
       locked = false;
       touch = undefined;
       aim();
@@ -135,6 +151,12 @@ export function useCamera(
     )
       origin.current = undefined;
     let timeout = 0;
+    let lastReading = performance.now();
+    function watchdog() {
+      const remaining = 3000 - (performance.now() - lastReading);
+      if (remaining > 0) timeout = window.setTimeout(watchdog, Math.ceil(remaining));
+      else if (!document.hidden) fallback();
+    }
     function orient(e: DeviceOrientationEvent) {
       if (
         e.beta === null ||
@@ -143,8 +165,7 @@ export function useCamera(
         !Number.isFinite(e.gamma)
       )
         return;
-      clearTimeout(timeout);
-      timeout = window.setTimeout(fallback, 3000);
+      lastReading = performance.now();
       const g = gravity(e.beta, e.gamma);
       origin.current ??= { angles: g, calibration, rotated };
       const base = origin.current.angles;
@@ -158,7 +179,10 @@ export function useCamera(
       reset();
     }
     paint();
-    if (disabled || editing || (!perspective && !parallax)) return;
+    if (disabled || editing || (!perspective && !parallax)) {
+      origin.current = undefined;
+      return;
+    }
     if (sensor === "sensor") {
       if (!supported()) {
         fallback();
@@ -166,31 +190,9 @@ export function useCamera(
       }
       window.addEventListener("deviceorientation", orient);
       screen.orientation?.addEventListener("change", center);
-      timeout = window.setTimeout(fallback, 3000);
+      timeout = window.setTimeout(watchdog, 3000);
     }
-    // Also sample idle and scrolling frames, which do not drive pointer updates.
-    let sample = 0;
-    if (quality === "auto") {
-      const evaluate = adaptiveQuality(tier);
-      let start = performance.now(),
-        frames = 0;
-      const measure = (time: number) => {
-        frames++;
-        const elapsed = time - start;
-        if (elapsed >= 1000) {
-          const next = evaluate((frames * 1000) / elapsed);
-          if (next !== tier) {
-            autoTier.current = tier = next;
-            applyQuality();
-            paint();
-          }
-          start = time;
-          frames = 0;
-        }
-        sample = requestAnimationFrame(measure);
-      };
-      sample = requestAnimationFrame(measure);
-    }
+
     root.addEventListener("pointerdown", down);
     root.addEventListener("pointermove", move);
     root.addEventListener("pointerleave", leave);
@@ -199,7 +201,6 @@ export function useCamera(
     window.addEventListener("blur", reset);
     return () => {
       stop();
-      cancelAnimationFrame(sample);
       clearTimeout(timeout);
       window.removeEventListener("deviceorientation", orient);
       screen.orientation?.removeEventListener("change", center);

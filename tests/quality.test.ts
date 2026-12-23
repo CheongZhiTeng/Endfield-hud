@@ -1,16 +1,27 @@
 import { expect, test } from "vitest";
-import { adaptiveQuality } from "../src/hud/quality";
+import { followWeight, sharedDial } from "../src/hud/quality";
 
-test("automatic quality prefers appearance and recovers one tier at a time", () => {
-  const sample = adaptiveQuality();
-  const run = (n: number, fps: number) => Array.from({ length: n }, () => sample(fps));
-  expect(run(2, 15)).toEqual([0, 0]);
-  expect(sample(24)).toBe(0);
-  expect(run(3, 23)).toEqual([0, 0, 1]);
-  expect(run(4, 18)).toEqual([1, 1, 1, 1]);
-  expect(run(3, 17)).toEqual([1, 1, 2]);
-  expect(run(7, 60).at(-1)).toBe(2);
-  expect(sample(40)).toBe(2);
-  expect(run(8, 50).at(-1)).toBe(1);
-  expect(run(8, 50).at(-1)).toBe(0);
+test("automatic groups mobile artwork and high keeps independent layers", () => {
+  expect(sharedDial("auto", true)).toBe(true);
+  expect(sharedDial("auto", false)).toBe(false);
+  expect(sharedDial("high", true)).toBe(false);
+  expect(sharedDial("low", false)).toBe(true);
+});
+test("camera responds faster to large moves and interpolates at native refresh", () => {
+  expect(followWeight(8, 1, 70)).toBeGreaterThan(followWeight(8, 0.05, 70));
+  expect(followWeight(8, 1, 70)).toBeLessThan(followWeight(8, 1, 0));
+  for (const hz of [60, 120, 144, 240]) {
+    const step = followWeight(1000 / hz, 1, 70);
+    expect(1 - (1 - step) ** (hz / 6)).toBeCloseTo(followWeight(1000 / 6, 1, 70), 8);
+  }
+  expect(followWeight(-1, 1, 0)).toBe(0);
+  expect(followWeight(500, 1, 0)).toBeLessThanOrEqual(1);
+});
+
+import { frameStats } from "../src/hud/frameMonitor";
+
+test("monitor reports actual intervals independently of the target", () => {
+  expect(frameStats([8, 8, 8, 16], 120)).toEqual({ fps: 100, p95: 16, missed: 1 });
+  expect(frameStats([8, 8, 8, 16], 60)).toEqual({ fps: 100, p95: 16, missed: 0 });
+  expect(frameStats([8, 8, 8, 8], 120).fps).toBe(125);
 });

@@ -237,7 +237,7 @@ test("a blank title never reports Saved, and typing is batched before switching 
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (value, key) {
-      if (key === "003")
+      if (this.name === "rows" && value.id === "003")
         sessionStorage.setItem("writes", String(Number(sessionStorage.getItem("writes")) + 1));
       return put.call(this, value, key);
     };

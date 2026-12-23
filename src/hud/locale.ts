@@ -1,6 +1,10 @@
 import { createContext, useContext } from "react";
 export const Locale = createContext("en-GB");
-const entries = `Title|标题|標題|タイトル
+const entries = `Only this browser stores your data. Export backups in Settings → Data before clearing site data.|数据仅保存在此浏览器。清除网站数据前，请到「设置 → 数据」导出备份。|資料僅儲存在此瀏覽器。清除網站資料前，請到「設定 → 資料」匯出備份。|データはこのブラウザのみに保存されます。サイトデータの削除前に「設定 → データ」でバックアップしてください。
+Got it|知道了|知道了|閉じる
+GitHub username|GitHub 用户名|GitHub 使用者名稱|GitHub ユーザー名
+Open repositories|打开仓库列表|開啟儲存庫列表|リポジトリを開く
+Title|标题|標題|タイトル
 Date|日期|日期|日付
 Priority|优先级|優先順序|優先度
 Text|正文|內文|本文

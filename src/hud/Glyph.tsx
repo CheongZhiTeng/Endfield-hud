@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 // Original single-colour pictograms. All paths use a 32-unit design grid.
 const shapes = {
   repos:
@@ -51,10 +53,10 @@ const shapes = {
   key: "M12 3A10 10 0 1 0 18 21L27 30H31V23L22 14A10 10 0 0 0 12 3 M10 8A3 3 0 1 0 10 14A3 3 0 1 0 10 8",
 };
 export type SymbolName = keyof typeof shapes;
-export function Glyph({ name }: { name: SymbolName }) {
+export const Glyph = memo(function Glyph({ name }: { name: SymbolName }) {
   return (
     <svg className="glyph" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
       <path fillRule="evenodd" d={shapes[name]} />
     </svg>
   );
-}
+});

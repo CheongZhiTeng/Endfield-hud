@@ -99,7 +99,10 @@ export function validateProfile(p: Preferences) {
   keys(p.labels, ids);
   for (const id of ids) {
     validText(p.labels[id], 20);
-    requireValid(typeof p.links[id] === "string" && destination(p.links[id]));
+    requireValid(
+      typeof p.links[id] === "string" &&
+        ((id === "repos" && p.links[id] === "") || destination(p.links[id])),
+    );
   }
   requireValid(Array.isArray(p.modules));
   for (const item of p.modules) {

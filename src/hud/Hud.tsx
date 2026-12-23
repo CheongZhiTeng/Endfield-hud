@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type KeyboardEvent,
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -21,8 +22,9 @@ import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
 import { Locale, translate, useText } from "./locale";
 import { type MotionChoice, requestSensor, supported } from "./orientation";
-import { loadConfig, rememberSensor } from "./preferences";
-import { type Corners, menuPosition, primaryCorners, project } from "./projection";
+import { loadConfig, rememberSensor, saveConfig } from "./preferences";
+import { type Corners, menuRowPosition, primaryCorners, project } from "./projection";
+import { sharedDial } from "./quality";
 import {
   type Item,
   type ModuleId,
@@ -138,10 +140,48 @@ const quickActions = [
 ] as const satisfies readonly (Item & { id: ModuleId })[];
 
 function bearing(stage: HTMLElement | undefined | null, angle: number) {
-  if (!stage) return;
-  const current = Number.parseFloat(stage.style.getPropertyValue("--bearing")) || 0;
-  stage.style.setProperty("--bearing", `${angle + 360 * Math.round((current - angle) / 360)}deg`);
+  const marker = stage?.querySelector<SVGElement>(".bearing");
+  if (!marker) return;
+  const current = Number.parseFloat(marker.style.getPropertyValue("--bearing")) || 0;
+  marker.style.setProperty("--bearing", `${angle + 360 * Math.round((current - angle) / 360)}deg`);
 }
+// Both cards follow the same curve. Move their common layer and keep the
+// controls mounted while scrolling, including focus and pressed state.
+const MenuPair = memo(function MenuPair({
+  items,
+  index,
+  selected,
+  enabled,
+  tabStop,
+  choose,
+  navigate,
+}: {
+  items: Item[];
+  index: number;
+  selected: string;
+  enabled: boolean;
+  tabStop?: string;
+  choose: TileProps["choose"];
+  navigate: (event: KeyboardEvent, index: number) => void;
+}) {
+  return (
+    <>
+      {items.slice(index, index + 2).map((item, column) => (
+        <Tile
+          key={item.id}
+          item={item}
+          position={{ left: column === 0 ? -65 : 65 }}
+          selected={selected === item.id}
+          enabled={enabled}
+          tabIndex={tabStop === item.id ? 0 : -1}
+          choose={choose}
+          onKeyDown={(event) => navigate(event, index + column)}
+        />
+      ))}
+    </>
+  );
+});
+
 function Menu({
   items,
   compact,
@@ -190,16 +230,22 @@ function Menu({
       ?.focus({ preventScroll: true });
     setFocus(undefined);
   }, [focus, handlers.ref]);
-  function focusModule(index: number) {
-    jump(reveal(index, (1 - motion.target) * hidden, pitch, viewport));
-    setFocus(items[index]?.id);
-  }
-  function navigate(e: KeyboardEvent, index: number) {
-    const next = nextIndex(e.key, index, items.length);
-    if (next === undefined) return;
-    e.preventDefault();
-    focusModule(next);
-  }
+  const focusModule = useCallback(
+    (index: number) => {
+      jump(reveal(index, (1 - motion.target) * hidden, pitch, viewport));
+      setFocus(items[index]?.id);
+    },
+    [jump, motion, hidden, items, viewport],
+  );
+  const navigate = useCallback(
+    (e: KeyboardEvent, index: number) => {
+      const next = nextIndex(e.key, index, items.length);
+      if (next === undefined) return;
+      e.preventDefault();
+      focusModule(next);
+    },
+    [focusModule, items.length],
+  );
   return (
     <>
       <nav aria-label={t("Module shortcuts")} className="quick-actions">
@@ -235,27 +281,31 @@ function Menu({
           {...handlers}
         >
           {items.length === 0 && <p className="empty-menu">{t("Enable modules in Settings")}</p>}
-          {tiles.map(({ entry, index, column, y, visible }) => {
-            const item = items[index];
-            if (!item) return null;
-            return (
-              <Tile
-                key={entry.id}
-                item={item}
-                position={
-                  {
-                    ...menuPosition(y / pitch - 0.5, column, compact),
-                    "--row": Math.floor(index / 2),
-                  } as CSSProperties
-                }
-                selected={selected === entry.id}
-                enabled={visible}
-                tabIndex={entry === active?.entry ? 0 : -1}
-                choose={choose}
-                onKeyDown={(event) => navigate(event, index)}
-              />
-            );
-          })}
+          {tiles.map(
+            ({ entry, index, row, column, y, visible }) =>
+              column === 0 && (
+                <div
+                  className="menu-row"
+                  key={entry.id}
+                  style={
+                    {
+                      ...menuRowPosition(y / pitch - 0.5, compact),
+                      "--row": row,
+                    } as CSSProperties
+                  }
+                >
+                  <MenuPair
+                    items={items}
+                    index={index}
+                    selected={selected}
+                    enabled={visible}
+                    tabStop={active?.entry.id}
+                    choose={choose}
+                    navigate={navigate}
+                  />
+                </div>
+              ),
+          )}
         </div>
       </nav>
     </>
@@ -356,10 +406,16 @@ function Dashboard({
     if (next.modules.some((entry) => entry.id === selected && !entry.enabled)) choose("hub");
     apply(next);
   }
+  const [setup, setSetup] = useState(false);
+  const [repoError, repoFail] = useState(false);
   function launch(id: string) {
     navigate(() => {
       choose(id);
       setPulse((p) => p + 1);
+      if (id === "repos" && !settings.links.repos) {
+        setSetup(true);
+        return;
+      }
       openExternal(settings.links[id]);
     });
   }
@@ -381,11 +437,13 @@ function Dashboard({
     useSyncExternalStore(watchMotion, () => reducedMotion.matches) ||
     appearance.reduceMotion ||
     !appearance.animation;
+  const setupRepo = setup && selected === "repos" && !settings.links.repos && !editing;
   const module = items.find((item) => item.id === selected);
   const [calibration, calibrate] = useState(0);
   const [asking, setAsking] = useState(false);
   const prompt =
     !reduced &&
+    !setupRepo &&
     !editing &&
     !module &&
     navigator.maxTouchPoints > 0 &&
@@ -405,7 +463,7 @@ function Dashboard({
   useCamera(
     stage,
     reduced || hidden,
-    editing || expanded,
+    editing || expanded || setupRepo,
     appearance,
     rotated,
     compact,
@@ -432,7 +490,7 @@ function Dashboard({
       setHidden(document.hidden);
     }
     function onEscape(e: globalThis.KeyboardEvent) {
-      if (!expanded && !editing && module && e.key === "Escape") home();
+      if (!expanded && !editing && (module || setupRepo) && e.key === "Escape") home();
     }
     document.addEventListener("visibilitychange", visibility);
     document.addEventListener("keydown", onEscape);
@@ -440,7 +498,7 @@ function Dashboard({
       document.removeEventListener("visibilitychange", visibility);
       document.removeEventListener("keydown", onEscape);
     };
-  }, [expanded, editing, module, home]);
+  }, [expanded, editing, module, home, setupRepo]);
   const shortcutIndex = shortcuts.findIndex((item) => item.id === selected);
   useLayoutEffect(() => {
     if (!module) bearing(stage.current, shortcutIndex < 0 ? -132 : -158 - shortcutIndex * 15);
@@ -462,7 +520,7 @@ function Dashboard({
           }}
           className={compact ? "hud compact" : "hud"}
           data-rotated={rotated}
-          aria-label="Endfield Private"
+          aria-label="Endfield HUD"
           data-reduced={reduced}
           data-intro={intro && !reduced}
           data-ambient={appearance.ambient && !reduced && !hidden}
@@ -494,19 +552,21 @@ function Dashboard({
             } as CSSProperties
           }
         >
-          <div
-            className="wallpaper"
-            data-custom={!!wallpaper}
-            aria-hidden="true"
-            style={
-              wallpaper
-                ? {
-                    backgroundPosition: `${appearance.positionX}% ${appearance.positionY}%`,
-                    backgroundImage: `url(${wallpaper})`,
-                  }
-                : undefined
-            }
-          />
+          <div className="wallpaper-pan">
+            <div
+              className="wallpaper"
+              data-custom={!!wallpaper}
+              aria-hidden="true"
+              style={
+                wallpaper
+                  ? {
+                      backgroundPosition: `${appearance.positionX}% ${appearance.positionY}%`,
+                      backgroundImage: `url(${wallpaper})`,
+                    }
+                  : undefined
+              }
+            />
+          </div>
           <div
             className="scene"
             style={
@@ -519,8 +579,58 @@ function Dashboard({
             }
           >
             <div className="stage" ref={stage}>
-              <Instrument />
-              <ConsolePanel module={module} home={home} lock={lock} hidden={prompt || editing} />
+              <Instrument
+                compact={sharedDial(appearance.quality, compact)}
+                passScale={
+                  !intro && !reduced && appearance.ambient && appearance.quality !== "low"
+                    ? scale * window.devicePixelRatio
+                    : 0
+                }
+              />
+              <ConsolePanel
+                module={module}
+                home={home}
+                lock={lock}
+                hidden={prompt || editing || setupRepo}
+              />
+              {setupRepo && (
+                <form
+                  className="console motion-prompt repo-setup"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const username = String(new FormData(event.currentTarget).get("username"));
+                    const repos = `https://github.com/${encodeURIComponent(username)}?tab=repositories`;
+                    const next = { ...settings, links: { ...settings.links, repos } };
+                    openExternal(repos);
+                    void saveConfig({ profile: next, display }).then(
+                      () => {
+                        apply(next);
+                        setSetup(false);
+                        repoFail(false);
+                      },
+                      () => repoFail(true),
+                    );
+                  }}
+                >
+                  <Glyph name="repos" />
+                  <label htmlFor="repo-user">{t("GitHub username")}</label>
+                  <input
+                    id="repo-user"
+                    name="username"
+                    autoComplete="off"
+                    required
+                    maxLength={39}
+                    pattern="[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*"
+                  />
+                  {repoError && <p role="alert">{t("Storage unavailable")}</p>}
+                  <button type="submit" className="load">
+                    {t("Open repositories")}
+                  </button>
+                  <button type="button" className="manual" onClick={home}>
+                    {t("Cancel")}
+                  </button>
+                </form>
+              )}
               {prompt && (
                 <section aria-label={t("Motion controls")} className="console motion-prompt">
                   <Glyph name="display" />
@@ -572,16 +682,18 @@ function Dashboard({
                   ))}
                 </g>
               </svg>
-              <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
-                <g stroke="#d8d8cb" opacity=".43">
-                  <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
-                  <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
-                </g>
-                <g stroke="#f8df4e" strokeWidth="2">
-                  <circle cx="338" cy="139" r="5" />
-                  <circle cx="220" cy="1003" r="6" />
-                </g>
-              </svg>
+              <div className="trace-pan">
+                <svg className="traces" viewBox="0 0 1536 1152" fill="none" aria-hidden="true">
+                  <g stroke="#d8d8cb" opacity=".43">
+                    <ellipse cx="780" cy="555" rx="792" ry="598" transform="rotate(-3 780 555)" />
+                    <path d="M232 177L338 139M1064 245L1149 335M101 932L220 1003" />
+                  </g>
+                  <g stroke="#f8df4e" strokeWidth="2">
+                    <circle cx="338" cy="139" r="5" />
+                    <circle cx="220" cy="1003" r="6" />
+                  </g>
+                </svg>
+              </div>
               <div className="utilities">
                 {(["settings", "mail"] as const).map((icon) => (
                   <button

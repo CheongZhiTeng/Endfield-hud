@@ -70,7 +70,7 @@ test("fixture counts and viewport bounds", async ({ page }) => {
 test("API never serves the fixture", async ({ request }) => {
   const response = await request.get("/api/settings");
   expect(response.status()).toBe(404);
-  expect(await response.json()).toEqual({ error: "Not found" });
+  expect(await response.text()).not.toMatch(/Navigation lab|src\/main|id="root"/);
 });
 
 test.describe("touch input", () => {

@@ -89,10 +89,10 @@ test("JSON import stays in preview until explicitly applied", async ({ page }) =
   });
   await expect(page.getByRole("alert")).toContainText("Invalid backup");
   await input.setInputFiles(file);
-  await expect(page.locator(".diff")).toContainText("Czt101027");
+  await expect(page.locator(".diff")).toContainText("Operator");
   await click(page, "Use preview");
   await click(page, "Profile");
-  await expect(page.getByLabel("Display name")).toHaveValue("Czt101027");
+  await expect(page.getByLabel("Display name")).toHaveValue("Operator");
 });
 test("legacy appearance survives migration and corrupt profile falls back independently", async ({
   page,

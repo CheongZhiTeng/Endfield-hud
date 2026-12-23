@@ -181,11 +181,13 @@
   letter-spacing: -0.04em;
   white-space: nowrap;
 }
+.menu-row,
 .tile-group {
   position: absolute;
   top: 0;
   left: 0;
 }
+.menu-row:has(button:is(:hover, :focus-visible, [aria-pressed="true"])),
 .tile-group:has(button:hover),
 .tile-group:has(button:focus-visible),
 .tile-group:has(button[aria-pressed="true"]) {

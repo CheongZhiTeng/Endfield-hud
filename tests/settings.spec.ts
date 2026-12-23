@@ -18,8 +18,13 @@ async function checkPopup(page: Page, label: string, expected: string) {
   expect(await tab.evaluate(() => [window.opener === null, document.referrer])).toEqual([true, ""]);
   await tab.close();
 }
-test("all five owner links open isolated tabs", async ({ page }) => {
-  await checkPopup(page, "GitHub Repos", "https://github.com/CheongZhiTeng?tab=repositories");
+test("all five public links open isolated tabs", async ({ page }) => {
+  await page.getByRole("button", { name: "GitHub Repos" }).click();
+  await page.getByLabel("GitHub username").fill("example");
+  await checkPopup(page, "Open repositories", "https://github.com/example?tab=repositories");
+  await expect(page.locator(".repo-setup")).toHaveCount(0);
+  await page.reload();
+  await checkPopup(page, "GitHub Repos", "https://github.com/example?tab=repositories");
   await checkPopup(page, "Gmail", "https://mail.google.com/");
   await checkPopup(page, "YouTube", "https://www.youtube.com/");
   await checkPopup(page, "Spotify", "https://open.spotify.com/");
@@ -39,7 +44,7 @@ test("settings validate before applying edits and return focus on dismissal", as
   await url.fill("javascript:alert(1)");
   await apply.click();
   await expect(dialog.getByRole("alert")).toContainText("MicroHub");
-  await expect(page.locator(".profile")).toContainText("Czt101027");
+  await expect(page.locator(".profile")).toContainText("Operator");
   await url.fill("https://fysamcs.github.io/tools");
   await dialog.getByLabel("Reduce motion").check();
   await apply.click();
@@ -85,11 +90,14 @@ test("profile rejects non-raster files and crops a local PNG", async ({ page }) 
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".profile img")).toHaveJSProperty("naturalWidth", 160);
 });
-test("Kuala Lumpur clock rolls into the next year", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-12-31T15:59:50Z") });
-  await page.reload();
-  await expect(page.locator("time strong")).toHaveText("23:59");
-  await page.clock.fastForward(12000);
-  await expect(page.locator("time strong")).toHaveText("00:00");
-  await expect(page.locator("time span")).toHaveText("Fri, 01 Jan 2027");
+test.describe("local timezone", () => {
+  test.use({ timezoneId: "Asia/Kuala_Lumpur" });
+  test("Kuala Lumpur clock rolls into the next year", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-31T15:59:50Z") });
+    await page.reload();
+    await expect(page.locator("time strong")).toHaveText("23:59");
+    await page.clock.fastForward(12000);
+    await expect(page.locator("time strong")).toHaveText("00:00");
+    await expect(page.locator("time span")).toHaveText("Fri, 01 Jan 2027");
+  });
 });

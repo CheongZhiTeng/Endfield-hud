@@ -180,12 +180,12 @@ export function Settings({
     const checked: Record<string, string> = {};
     for (const { id, label } of destinations) {
       const url = destination(links[id]);
-      if (!url || !draft.labels[id]?.trim()) {
+      if ((!url && !(id === "repos" && links[id] === "")) || !draft.labels[id]?.trim()) {
         setTab("profile");
         setError(`${t("Name and HTTPS URL required")} · ${label}`);
         return;
       }
-      checked[id] = url;
+      checked[id] = url ?? "";
     }
     const profile = { ...draft, name, links: checked, reduceMotion: appearance.reduceMotion };
     setBusy(true);

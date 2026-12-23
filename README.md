@@ -1,6 +1,12 @@
-# Endfield Private
+# Endfield HUD
 
-The development HUD is available at `/`. GitHub Repos opens the CheongZhiTeng repository list. The other fixed destinations open YouTube, Spotify, MicroHub and Gmail. Each opens a new tab with opener and referrer isolation. The clock defaults to 24-hour time in Asia/Kuala_Lumpur.
+### Phase 8.5 · Public, local-first HUD
+
+Open `/` without an account. The default profile is **Operator** with a generic avatar. The clock follows the device time zone and the initial language follows the browser (English fallback). Edit both in Settings. Select **GitHub Repos** to enter a public GitHub username once. This opens that user’s repository list. Clear the repository URL in Settings to choose another username. MicroHub opens https://fysamcs.github.io/. YouTube, Spotify and Gmail open their public home pages. External tabs receive no opener or referrer.
+
+**Privacy.** The browser stores settings, wallpaper and records locally. Anyone sharing the same browser profile and origin can see them. Clearing site data erases them. Export settings and records separately in **Settings → Data**. A change of browser, domain or HTTP/HTTPS origin requires manual transfer. No HUD login, remote database, cloud backup or tracking service is required. D1 Console and Account Review are links. The Passkey directory stores a manual inventory only.
+
+**Upgrading.** Close older tabs. IndexedDB v3 imports v1 snapshots and v2 lists atomically, preserving order and service destinations. Invalid records abort the upgrade. Versions through Phase 8 cannot open the upgraded database. Before reverting, export the v1 JSON backups and keep a separate copy of custom destinations and local files. Verify imports in a separate browser profile. Single-record edits read the latest row and update its byte count in the same transaction. Reads use batches of up to 256 rows. Lists with 100 or more records use a local search worker with a synchronous fallback.
 
 ### Phase 8 · HUD refinement and local data safety
 
@@ -8,7 +14,7 @@ The dial now combines a contour layer, segmented metallic rim and independent re
 
 **Notes and records.** Titled notes save after a 350 ms pause. Leaving the editor through the HUD flushes pending edits. Switching tabs or hiding the page also requests a save. Wait for **Saved** before closing the browser, since the OS can stop an in-flight write. Untitled notes stay unsaved. When another tab changes or deletes the original record, use **Reload** to discard your draft or **Save copy** to preserve it under a new ID. Service link conflicts offer **Reload** or **Keep draft** before saving. Long lists display 30 records per page and search the full list.
 
-**Storage upgrade.** The first open upgrades the local database from v1 to v2. It validates the old snapshot and splits lists and service links in a single upgrade transaction. Failures roll back the upgrade. The JSON backup format remains v1. Export reads a fresh snapshot of committed records, excluding service links. Close older tabs before upgrading. A Phase 7 build cannot open a v2 database. To roll back, export the latest records from Phase 8 first, verify the file in a separate browser profile, and retain any custom service destinations separately.
+
 
 ### Phase 7 · Working modules
 
@@ -28,7 +34,7 @@ Open a tool from the two-column menu. **Planner** opens Tasks and **Reports** op
 - 041 and 044 require a DNS or D1 dashboard URL from dash.cloudflare.com. There are no bundled account IDs.
 - 051, 056, 059, 060 and 058 open Drive, Classroom, Maps, Photos and Translate. 071 opens Endfield news. 095 opens Google Security Checkup.
 
-**Records and privacy.** The 12 record tools store data only in this browser profile in IndexedDB (endfield-tools v2, JSON snapshot v1). A shared browser profile exposes the records to other users. The public demo does not authenticate visitors. Keep sensitive information out of notes and links. Moves, hiding a module and resetting appearance preferences do not erase its records. Calendar days use the HUD time zone.
+**Records and privacy.** The 12 record tools store data only in this browser profile in IndexedDB (endfield-tools v3, JSON snapshot v1). A shared browser profile exposes the records to other users. The public site does not authenticate visitors. Keep sensitive information out of notes and links. Moves, hiding a module and resetting appearance preferences do not erase its records. Calendar days use the HUD time zone.
 
 Use **Settings → Data → Export records** before clearing site data. The unencrypted file includes all record lists, including bookmarked URLs, notes and manual service entries. It excludes external service settings, timer state, calculator input and QR content. **Import records** validates JSON, previews record counts and asks for confirmation before replacing all lists in one transaction. The snapshot limit is 32 MiB with up to 5,000 entries per list. Storage quotas can be lower. Check for a save error before leaving the page. Settings backups and record backups are separate.
 
@@ -53,11 +59,31 @@ The existing endfield-appearance database retains legacy display values. Version
 
 ### Phase 4.9 motion and display
 
-The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating Kuala Lumpur clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Auto starts with full effects. Three consecutive one-second samples below 24 FPS reduce ambient updates and move the foreground as a single plane over the wallpaper. Three more below 18 FPS also reduce reflections and wallpaper blur. Eight consecutive samples above 40 FPS restore one level. High and Low lock the corresponding quality level. Both retain camera movement unless motion is disabled.
+The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Automatic keeps the full lighting, depth and animated dial, sharing a drawing surface on compact screens. High keeps the dial layers separate. Only an explicit Low selection reduces the effects. The first pointer event starts a move immediately. Subsequent frames use elapsed time and settle at the requested position. Camera animation stops scheduling callbacks when it comes to rest.
+
+### Opt-in WebGL2 dial
+
+Open `/?renderer=webgl2` on a local build. The regular URL keeps the CSS and SVG renderer and never requests the prototype chunk. The experiment combines the terrain, reflection and dot pattern inside the 790-unit dial in one premultiplied WebGL2 draw. It reuses the original SVG contours as a texture at the projected display scale, and follows the existing survey animation and camera. The bezel, shadows, projection, menus and controls stay on their existing layers.
+
+The CSS artwork stays visible until the first successful draw. Missing WebGL2, an oversized drawing buffer, context loss, Low quality, disabled ambient motion or reduced motion leave the CSS artwork in control. A restored context rebuilds the texture. The pass pauses when the page is hidden. In developer tools, `.dial-face[data-renderer="webgl2"]` identifies an active pass.
+
+For a paired production comparison run `npm run bench -- --layers` and `npm run bench -- --layers --webgl2` on the same display. The WebGL run requires an active pass and rejects fallback samples. Append `--headless` to both commands for automation. WebGL2 availability alone does not establish hardware acceleration. A software WebGL driver can add a framebuffer copy on every frame and can be slower even if the compositor has fewer layers.
+
+### Frame timing
+
+Open `/?perf=60` or `/?perf=120` on a local build to see a two-second sample of browser frame callbacks, the 95th-percentile frame interval and how many intervals exceeded 1.5 times the target budget. Without the query, the meter stays unloaded. The number in the URL sets the comparison budget only. The HUD follows the browser’s native refresh cadence. A 60 Hz browser cannot verify 120 FPS.
+
+Run `npm run bench` with Chromium installed (as for the browser tests). Keep the window visible on the target display and leave the pointer still. The command builds production assets, uses a temporary browser profile and measures three eight-second runs at 1920×1080 with High effects. Each run starts from a fresh page after the entrance animation. The output includes Chromium's compositing and rasterization status, callback FPS, P95 and counts over 25 ms and 12.5 ms, respectively 1.5 times the 60 and 120 FPS budgets. Synthetic pointer and wheel events test the application response without measuring hardware input latency. For headless regression checks use `npm run bench -- --headless`.
+
+Append `--layers` after the npm argument separator (for example, `npm run bench -- --headless --layers`) to sample the Chromium compositor after the timed runs. The benchmark reloads the page, moves to a fixed viewing angle, then prints the number of nonempty content layers and the sum of their rectangular bounds in megapixels. Bounds include transparent pixels and overlaps. This is a proxy for layer size, not a measurement of allocated GPU memory or displayed pixels.
+
+The desktop dial rotates twelve narrow strips together, keeping all 60 tick marks, their arrival sequence and the original 180-second period. The reflection uses the visible part of its gradient, clipped to its original moving box. The default landscape and its moving haze apply the same brightness separately so the compositor can reuse the shaded background. Each pair of menu buttons travels on one layer with independent buttons and keyboard focus.
+
+Use the same viewport, zoom, wallpaper, High setting and motion path for comparisons. Test sustained pointer movement, right-column scrolling and idle time separately with recording off. Allow the entrance sequence to finish. The frame budgets are 16.67 ms at 60 FPS and 8.33 ms at 120 FPS. Software-rendered headless measurements are useful for regressions but do not certify either hardware target. Frame callbacks measure browser scheduling and can differ from actual display presentation.
 
 On supported touch devices **Enable motion** requests orientation access. The first valid reading establishes the neutral angle. **Use touch** or denied access selects touch parallax. Missing readings for three seconds also select touch. Move a finger on the dial outside the controls to change the view. Menu swipes have their own inertial scroll. Use **Display → Calibrate**, close settings and hold the device still to reset the neutral angle. Turning the device resets calibration. The sensor choice is local and raw samples stay in memory. System reduced motion stops the sensor and all camera animations.
 
-The GitHub Pages demo uses sample destinations and a demo identity. Phase 5 covers Workers, D1, Passkey authentication and private sessions.
+The GitHub Pages workflow requires manual dispatch on main. Review the local build before publishing. A push alone does not deploy the site.
 
 ## Local development
 
@@ -77,10 +103,10 @@ npm run lint
 npm test
 npm run test:e2e
 npm run build
-npx wrangler deploy --dry-run --config dist/endfield_private_local/wrangler.json
+
 ```
 
-Build includes type checking. Vite removes both developer views from release output. The Worker returns a no-store 404 for all production requests until authentication is implemented. The local configuration has no production routes or database bindings. No account, secrets or remote resources are required.
+The production build checks types, emits the static site under `dist/` and scans built code for owner defaults and test fixtures. Both license notices are included. Run `npx vite preview` to serve this directory locally. Only the development server exposes the navigation lab.
 
 ## Source review and migration
 
