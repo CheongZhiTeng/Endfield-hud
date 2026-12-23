@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
+import { frames } from "../hud/frames";
 import { cameraRotation } from "../navigation/camera";
 import type { Display } from "./display";
 import { axis, gravity, localAxes, supported } from "./orientation";
@@ -51,9 +52,17 @@ export function useCamera(
     function paint() {
       if (!node) return;
       const angle = (strength * perspective) / 100;
-      node.style.rotate = cameraRotation(-y * 5 * angle, x * 7 * angle);
+      const pose = frames.state;
+      pose.pitch = -y * 5 * angle;
+      pose.yaw = x * 7 * angle;
+      pose.x = x;
+      pose.y = y;
+      pose.revision++;
+      node.style.rotate = cameraRotation(pose.pitch, pose.yaw);
       node.style.transform = x && angle ? `rotateZ(${x * 1.2 * angle}deg)` : "";
       const depth = (parallax / 100) * strength;
+      pose.lightX = x * 180 * depth;
+      pose.lightY = y * 115 * depth;
       for (const [el, dx, dy] of planes) {
         if (!el) continue;
         const active = !low || el === node || el === wallpaper;
@@ -66,7 +75,7 @@ export function useCamera(
     // Coalesce all pointer/sensor input for the next display refresh.
     // Settling cancels the loop; CSS continues animating the ambient layers.
     function stop() {
-      cancelAnimationFrame(frame);
+      frames.cancel(frame);
       frame = last = 0;
     }
     function draw(time: number) {
@@ -80,7 +89,7 @@ export function useCamera(
         x = tx;
         y = ty;
         stop();
-      } else frame = requestAnimationFrame(draw);
+      } else frame = frames.request(draw);
       paint();
     }
     function aim(a = 0, b = 0) {
@@ -94,7 +103,7 @@ export function useCamera(
         y += (ty - y) * first;
         paint();
         last = performance.now();
-        frame = requestAnimationFrame(draw);
+        frame = frames.request(draw);
       }
     }
     function point(e: PointerEvent) {

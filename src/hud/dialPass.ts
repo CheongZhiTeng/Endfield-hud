@@ -1,3 +1,5 @@
+import { frames, surveyPhase } from "../hud/frames";
+
 // Optional WebGL2 pass for the three transparent layers inside the dial.
 // All coordinates use the CSS artwork's local space, before stage projection.
 const vertex = `#version 300 es
@@ -87,8 +89,8 @@ function pipeline(gl: WebGL2RenderingContext, image: HTMLImageElement, diameter:
     if (gl.getError() !== gl.NO_ERROR) throw Error("Dial texture unavailable");
     return {
       dispose,
-      draw(matrix: DOMMatrixReadOnly, x: number, y: number, enabled: boolean) {
-        gl.uniform3f(survey, matrix.e / diameter, matrix.f / diameter, matrix.a);
+      draw(phase: number, x: number, y: number, enabled: boolean) {
+        gl.uniform3f(survey, phase * 0.03 - 0.01, 0.01 - phase * 0.03, 1.04 + phase * 0.02);
         gl.uniform3f(reflection, x / diameter, y / diameter, Number(enabled));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
@@ -138,29 +140,26 @@ export function mountDial(
   let frame = 0;
   let pass: ReturnType<typeof pipeline> | undefined;
   const reset = () => {
-    cancelAnimationFrame(frame);
+    frames.cancel(frame);
     delete face.dataset.renderer;
     pass?.dispose();
     pass = undefined;
   };
+  let survey = terrain.getAnimations()[0];
   const draw = () => {
     if (!pass || document.hidden) return;
-    // Keep the CSS animation as the single source of phase and easing.
-    const transform = getComputedStyle(terrain).transform;
-    const matrix =
-      transform === "none" ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(transform);
-    const [x, y] = glint.style.translate.split(" ");
+    const { lightX, lightY } = frames.state;
     pass.draw(
-      matrix,
-      parseFloat(x ?? "") || 0,
-      parseFloat(y ?? "") || 0,
+      surveyPhase(Number(survey?.currentTime ?? 0)),
+      lightX,
+      lightY,
       hud.dataset.reflections === "true",
     );
     if (!face.dataset.renderer) {
       if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return reset();
       face.dataset.renderer = "webgl2";
     }
-    frame = requestAnimationFrame(draw);
+    frame = frames.request(draw);
   };
   const image = contours(terrain, size);
   const start = async () => {
@@ -188,8 +187,12 @@ export function mountDial(
   document.addEventListener(
     "visibilitychange",
     () => {
-      cancelAnimationFrame(frame);
-      if (!document.hidden) frame = requestAnimationFrame(draw);
+      frames.cancel(frame);
+      if (!document.hidden)
+        frame = frames.request(() => {
+          survey = terrain.getAnimations()[0];
+          draw();
+        });
     },
     { signal },
   );

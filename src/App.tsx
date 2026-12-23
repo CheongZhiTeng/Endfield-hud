@@ -10,9 +10,9 @@ if (element) {
 }
 
 const perf = new URLSearchParams(location.search).get("perf");
-if (perf === "60" || perf === "120") {
+if (perf && ["60", "120", "144", "165", "240"].includes(perf)) {
   void import("./hud/frameMonitor").then(({ monitor }) => {
-    const dispose = monitor(perf === "120" ? 120 : 60);
+    const dispose = monitor(Number(perf) as import("./hud/frameMonitor").Target);
     import.meta.hot?.dispose(dispose);
   });
 }

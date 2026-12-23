@@ -114,17 +114,13 @@ export function useRuntime(zone: string, volume: number) {
     function tick() {
       clearTimeout(timeout);
       const remainingMs = timer.end - Date.now();
-      const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
-      if (seconds) timeout = window.setTimeout(tick, remainingMs - (seconds - 1) * 1000 + 1);
-      if (!seconds && !finished) {
-        finished = true;
-        clickTone(volume);
+      if (remainingMs > 0) {
+        timeout = window.setTimeout(tick, remainingMs);
+        return;
       }
-      setTimer((prev) =>
-        prev.end === timer.end && prev.seconds !== seconds
-          ? { ...prev, seconds, end: seconds ? prev.end : 0 }
-          : prev,
-      );
+      if (!finished) clickTone(volume);
+      finished = true;
+      setTimer((prev) => (prev.end === timer.end ? { ...prev, seconds: 0, end: 0 } : prev));
     }
     tick();
     document.addEventListener("visibilitychange", tick);

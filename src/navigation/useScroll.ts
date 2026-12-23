@@ -1,4 +1,5 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import { frames } from "../hud/frames";
 import { wheelPixels } from "./input";
 import { ScrollMotion, touchVelocity } from "./motion";
 
@@ -22,9 +23,9 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
 
   const update = useCallback(
     function draw() {
-      cancelAnimationFrame(frame.current);
+      frames.cancel(frame.current);
       setPosition(motion.advance(seconds()));
-      if (motion.animating) frame.current = requestAnimationFrame(draw);
+      if (motion.animating) frame.current = frames.request(draw);
     },
     [motion],
   );
@@ -72,7 +73,7 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     return () => {
       node.removeEventListener("touchmove", preventFling);
       node.removeEventListener("wheel", wheel);
-      cancelAnimationFrame(frame.current);
+      frames.cancel(frame.current);
     };
   }, [hidden, motion, scroll, viewport, reduced, jump, rotated]);
 

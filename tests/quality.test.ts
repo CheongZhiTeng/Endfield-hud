@@ -25,3 +25,17 @@ test("monitor reports actual intervals independently of the target", () => {
   expect(frameStats([8, 8, 8, 16], 60)).toEqual({ fps: 100, p95: 16, missed: 0 });
   expect(frameStats([8, 8, 8, 8], 120).fps).toBe(125);
 });
+
+import { surveyPhase } from "../src/hud/frames";
+
+test("terrain follows the alternating CSS timeline", () => {
+  for (const [time, value] of [
+    [0, 0],
+    [12000, 0.5],
+    [24000, 1],
+    [36000, 0.5],
+    [48000, 0],
+  ] as const)
+    expect(surveyPhase(time)).toBeCloseTo(value, 6);
+  expect(surveyPhase(6000)).toBeCloseTo(0.129162, 5);
+});

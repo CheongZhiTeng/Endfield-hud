@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useText } from "../hud/locale";
 import { clickTone } from "../hud/sound";
 import { calculate } from "./math";
@@ -53,7 +53,28 @@ export function Calculator() {
 export function Timer() {
   const { timer, setTimer, volume } = useTools();
   const t = useText();
-  const { duration, seconds, end } = timer;
+  const { duration, end } = timer;
+  const [now, clock] = useState(Date.now);
+  useEffect(() => {
+    if (!end) return;
+    let handle = 0;
+    function tick() {
+      clearTimeout(handle);
+      const time = Date.now();
+      clock(time);
+      if (end > time && !document.hidden)
+        handle = window.setTimeout(tick, (end - time) % 1000 || 1000);
+    }
+    tick();
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearTimeout(handle);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [end]);
+  const seconds = end
+    ? Math.max(0, Math.min(timer.seconds, Math.ceil((end - now) / 1000)))
+    : timer.seconds;
   const [minutes, setMinutes] = useState(String(duration / 60));
   const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 180;
   function reset(n: number) {
