@@ -54,9 +54,10 @@ void main() {
 
 // A canvas owns one program. Reuse it while rebuilding resolution-dependent
 // textures and release it when the context is lost or the canvas is retired.
+const transfers = new WeakMap<HTMLCanvasElement, OffscreenCanvas>();
 const programs = new WeakMap<WebGL2RenderingContext, WebGLProgram>();
 export function retire(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl2");
+  const gl = (transfers.get(canvas) ?? canvas).getContext("webgl2");
   const program = gl && programs.get(gl);
   if (gl && program) {
     gl.deleteProgram(program);
@@ -206,6 +207,7 @@ export function mountDial(
   scale: number,
   signal: AbortSignal,
   full: boolean,
+  transfer: boolean,
 ) {
   const hud = face.closest<HTMLElement>(".hud");
   const terrain = face.querySelector<SVGSVGElement>(".terrain");
@@ -215,11 +217,16 @@ export function mountDial(
   const host = full ? face.parentElement : face;
   if (!host) return;
   const size = Math.ceil((full ? 1000 : diameter) * scale);
-  const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false });
+  if (transfer && !transfers.has(canvas)) {
+    if (!canvas.transferControlToOffscreen) return;
+    transfers.set(canvas, canvas.transferControlToOffscreen());
+  }
+  const surface = transfers.get(canvas) ?? canvas;
+  const gl = surface.getContext("webgl2", { antialias: false, depth: false, stencil: false });
   if (!gl || !size || size > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
   const cached = programs.get(gl);
   if (cached && !gl.isProgram(cached)) programs.delete(gl);
-  canvas.width = canvas.height = size;
+  surface.width = surface.height = size;
   if (gl.drawingBufferWidth !== size || gl.drawingBufferHeight !== size) return;
   host.append(canvas);
 
@@ -228,6 +235,7 @@ export function mountDial(
   const reset = () => {
     frames.cancel(frame);
     delete host.dataset.renderer;
+    delete host.dataset.surface;
     pass?.dispose();
     pass = undefined;
   };
@@ -244,6 +252,7 @@ export function mountDial(
     );
     if (!host.dataset.renderer) {
       if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return reset();
+      host.dataset.surface = transfer ? "transfer" : "direct";
       host.dataset.renderer = full ? "webgl2-full" : "webgl2";
     }
     frame = frames.request(draw);
@@ -265,7 +274,7 @@ export function mountDial(
       console.warn("Keeping CSS dial", error);
     }
   };
-  canvas.addEventListener(
+  surface.addEventListener(
     "webglcontextlost",
     (event) => {
       event.preventDefault();
@@ -274,7 +283,7 @@ export function mountDial(
     },
     { signal },
   );
-  canvas.addEventListener("webglcontextrestored", start, { signal });
+  surface.addEventListener("webglcontextrestored", start, { signal });
   document.addEventListener(
     "visibilitychange",
     () => {

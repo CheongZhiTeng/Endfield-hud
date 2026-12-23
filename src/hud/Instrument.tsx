@@ -94,7 +94,7 @@ function Ticks({ compact }: { compact: boolean }) {
 }
 
 const renderer = new URLSearchParams(location.search).get("renderer");
-const full = renderer === "webgl2-full";
+const full = renderer === "webgl2-full" || renderer === "webgl2-transfer";
 const prototypeRequested = full || renderer === "webgl2";
 
 export const Instrument = memo(function Instrument({
@@ -119,7 +119,14 @@ export const Instrument = memo(function Instrument({
       .then(({ mountDial, retire }) => {
         if (controller.signal.aborted) return;
         release.current = () => retire(canvas);
-        mountDial(target, canvas, passScale, controller.signal, full);
+        mountDial(
+          target,
+          canvas,
+          passScale,
+          controller.signal,
+          full,
+          renderer === "webgl2-transfer",
+        );
       })
       .catch((error) => console.warn("Keeping CSS dial", error));
     return () => controller.abort();
