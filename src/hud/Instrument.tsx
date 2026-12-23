@@ -107,6 +107,8 @@ export const Instrument = memo(function Instrument({
   const face = useRef<HTMLDivElement>(null);
   // Reuse the context through zoom previews and orientation changes.
   const surface = useRef<HTMLCanvasElement | null>(null);
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => () => release.current?.(), []);
   useEffect(() => {
     const target = face.current;
     if (!prototypeRequested || !target || !passScale) return;
@@ -114,7 +116,11 @@ export const Instrument = memo(function Instrument({
     const canvas = surface.current;
     const controller = new AbortController();
     void import("./dialPass")
-      .then(({ mountDial }) => mountDial(target, canvas, passScale, controller.signal, full))
+      .then(({ mountDial, retire }) => {
+        if (controller.signal.aborted) return;
+        release.current = () => retire(canvas);
+        mountDial(target, canvas, passScale, controller.signal, full);
+      })
       .catch((error) => console.warn("Keeping CSS dial", error));
     return () => controller.abort();
   }, [passScale]);

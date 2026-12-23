@@ -583,7 +583,7 @@ function Dashboard({
             } as CSSProperties
           }
         >
-          <div className="wallpaper-pan">
+          <div className="wallpaper-pan" data-local={!!wallpaper}>
             <div
               className="wallpaper"
               data-custom={!!wallpaper}
@@ -597,6 +597,7 @@ function Dashboard({
                   : undefined
               }
             />
+            {wallpaper && <div className="wallpaper-haze" aria-hidden="true" />}
           </div>
           <div
             className="scene"

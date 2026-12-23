@@ -52,37 +52,52 @@ void main() {
   color *= 1.0 - smoothstep(0.5 - edge * 0.5, 0.5 + edge * 0.5, r);
 }`;
 
+// A canvas owns one program. Reuse it while rebuilding resolution-dependent
+// textures and release it when the context is lost or the canvas is retired.
+const programs = new WeakMap<WebGL2RenderingContext, WebGLProgram>();
+export function retire(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext("webgl2");
+  const program = gl && programs.get(gl);
+  if (gl && program) {
+    gl.deleteProgram(program);
+    programs.delete(gl);
+  }
+}
+
 function pipeline(
   gl: WebGL2RenderingContext,
   image: HTMLImageElement,
   diameter: number,
   atlas?: HTMLImageElement,
 ) {
-  const program = gl.createProgram();
+  const previous = programs.get(gl);
+  const program = previous ?? gl.createProgram();
   const texture = gl.createTexture();
   const ring = atlas ? gl.createTexture() : null;
   function dispose() {
     // biome-ignore lint/correctness/useHookAtTopLevel: WebGL program binding.
     gl.useProgram(null);
-    gl.deleteProgram(program);
     gl.deleteTexture(texture);
     gl.deleteTexture(ring);
   }
   try {
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, vertex],
-      [gl.FRAGMENT_SHADER, fragment],
-    ] as const) {
-      const shader = gl.createShader(type);
-      if (!shader) throw Error("Shader unavailable");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-      gl.deleteShader(shader);
+    if (!previous) {
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, vertex],
+        [gl.FRAGMENT_SHADER, fragment],
+      ] as const) {
+        const shader = gl.createShader(type);
+        if (!shader) throw Error("Shader unavailable");
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+        gl.deleteShader(shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+        throw Error(gl.getProgramInfoLog(program) ?? "Dial shader failed");
+      programs.set(gl, program);
     }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw Error(gl.getProgramInfoLog(program) ?? "Dial shader failed");
     // biome-ignore lint/correctness/useHookAtTopLevel: WebGL API, not a React hook.
     gl.useProgram(program);
     for (const [target, source] of [
@@ -161,6 +176,8 @@ function pipeline(
     };
   } catch (error) {
     dispose();
+    programs.delete(gl);
+    gl.deleteProgram(program);
     throw error;
   }
 }
@@ -200,6 +217,8 @@ export function mountDial(
   const size = Math.ceil((full ? 1000 : diameter) * scale);
   const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false });
   if (!gl || !size || size > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
+  const cached = programs.get(gl);
+  if (cached && !gl.isProgram(cached)) programs.delete(gl);
   canvas.width = canvas.height = size;
   if (gl.drawingBufferWidth !== size || gl.drawingBufferHeight !== size) return;
   host.append(canvas);
@@ -250,6 +269,7 @@ export function mountDial(
     "webglcontextlost",
     (event) => {
       event.preventDefault();
+      programs.delete(gl);
       reset();
     },
     { signal },

@@ -20,7 +20,7 @@
   opacity: var(--brightness);
   pointer-events: none;
 }
-.hud[data-rotated="true"] .wallpaper {
+.hud[data-rotated="true"] :is(.wallpaper, .wallpaper-haze) {
   inset: 50% auto auto 50%;
   width: calc(100dvh + 120px);
   height: calc(100vw + 120px);
@@ -252,7 +252,8 @@
     radial-gradient(ellipse 38% 41% at 19% 97%, #5f52ab99, transparent),
     linear-gradient(110deg, #090a10a8, #0e111856 65%, #86723b5c), url("./valley.svg");
 }
-.wallpaper::after {
+.wallpaper::after,
+.wallpaper-haze::after {
   content: "";
   position: absolute;
   width: 42%;
@@ -262,7 +263,7 @@
   background: radial-gradient(closest-side, var(--haze-color, #ffae4a80), transparent);
   pointer-events: none;
 }
-.hud[data-ambient="true"]:where([data-low="false"]) .wallpaper::after {
+.hud[data-ambient="true"]:where([data-low="false"]) :is(.wallpaper, .wallpaper-haze)::after {
   animation: haze 18s ease-in-out infinite alternate;
 }
 @keyframes haze {
@@ -490,4 +491,33 @@
 .instrument[data-renderer="webgl2-full"] .dial-face .glint,
 .instrument[data-renderer="webgl2-full"] .dial-face::after {
   display: none;
+}
+
+/* Blur the stationary wallpaper once. Move only the smaller blurred light.
+   Keep the original group filter for opening, static or low-effect modes. */
+.wallpaper-haze {
+  display: none;
+  position: absolute;
+  inset: -60px;
+}
+.wallpaper-haze::after {
+  filter: blur(var(--blur));
+}
+.hud[data-ambient="true"][data-low="false"][data-intro="false"] .wallpaper-pan[data-local="true"] {
+  opacity: var(--brightness);
+  .wallpaper {
+    opacity: 1;
+  }
+  .wallpaper::after {
+    display: none;
+  }
+  .wallpaper-haze {
+    display: block;
+  }
+}
+.hud[data-reduced="true"] :is(.wallpaper-pan, .trace-pan) {
+  will-change: auto;
+}
+.menu-row {
+  contain: layout style;
 }
