@@ -467,3 +467,27 @@
 .dial-face[data-renderer="webgl2"]::after {
   display: none;
 }
+
+/* One projected surface for the moving artwork. Keep the original CSS
+   housing and inset shadows below it at their separate parallax depths. */
+.hud .instrument > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.hud .instrument[data-renderer="webgl2-full"] > canvas {
+  visibility: visible;
+}
+.instrument[data-renderer="webgl2-full"] > :is(.bezel, .tick-track),
+.hud .instrument[data-renderer="webgl2-full"] .dial-face .terrain {
+  visibility: hidden;
+}
+.instrument[data-renderer="webgl2-full"] .dial-face {
+  overflow: visible;
+}
+.instrument[data-renderer="webgl2-full"] .dial-face .glint,
+.instrument[data-renderer="webgl2-full"] .dial-face::after {
+  display: none;
+}

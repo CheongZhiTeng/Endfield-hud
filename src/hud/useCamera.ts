@@ -61,6 +61,9 @@ export function useCamera(
       node.style.rotate = cameraRotation(pose.pitch, pose.yaw);
       node.style.transform = x && angle ? `rotateZ(${x * 1.2 * angle}deg)` : "";
       const depth = (parallax / 100) * strength;
+      pose.faceX = x * 4 * depth;
+      pose.faceY = y * 4 * depth;
+      pose.intensity = animation / 100;
       pose.lightX = x * 180 * depth;
       pose.lightY = y * 115 * depth;
       for (const [el, dx, dy] of planes) {

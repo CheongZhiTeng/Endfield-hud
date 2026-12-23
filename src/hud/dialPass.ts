@@ -1,18 +1,18 @@
 import { frames, surveyPhase } from "../hud/frames";
+import { bearingEase, ringAtlas, ringVertex } from "./ring";
 
 // Optional WebGL2 pass for the three transparent layers inside the dial.
 // All coordinates use the CSS artwork's local space, before stage projection.
 const vertex = `#version 300 es
 out vec2 uv;
-void main() {
-  vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-  uv = vec2(corner.x, 1.0 - corner.y);
-  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
-}`;
+${ringVertex}`;
 
 const fragment = `#version 300 es
 precision highp float;
 in vec2 uv;
+in float opacity;
+uniform highp int mode;
+uniform vec3 face;
 uniform sampler2D terrain;
 uniform vec3 survey;
 uniform vec3 reflection;
@@ -23,7 +23,8 @@ vec4 premultiply(vec3 rgb, float a) {
   return vec4(rgb * a, a);
 }
 void main() {
-  vec2 p = uv - 0.5;
+  if(mode!=0){color=texture(terrain,uv)*opacity;return;}
+  vec2 p = (uv - 0.5)*face.z-face.xy;
   float r = length(p);
   float edge = max(fwidth(r), 0.00001);
   vec2 mapUV = (p - survey.xy) / survey.z + 0.5;
@@ -51,14 +52,21 @@ void main() {
   color *= 1.0 - smoothstep(0.5 - edge * 0.5, 0.5 + edge * 0.5, r);
 }`;
 
-function pipeline(gl: WebGL2RenderingContext, image: HTMLImageElement, diameter: number) {
+function pipeline(
+  gl: WebGL2RenderingContext,
+  image: HTMLImageElement,
+  diameter: number,
+  atlas?: HTMLImageElement,
+) {
   const program = gl.createProgram();
   const texture = gl.createTexture();
+  const ring = atlas ? gl.createTexture() : null;
   function dispose() {
     // biome-ignore lint/correctness/useHookAtTopLevel: WebGL program binding.
     gl.useProgram(null);
     gl.deleteProgram(program);
     gl.deleteTexture(texture);
+    gl.deleteTexture(ring);
   }
   try {
     for (const [type, source] of [
@@ -77,22 +85,78 @@ function pipeline(gl: WebGL2RenderingContext, image: HTMLImageElement, diameter:
       throw Error(gl.getProgramInfoLog(program) ?? "Dial shader failed");
     // biome-ignore lint/correctness/useHookAtTopLevel: WebGL API, not a React hook.
     gl.useProgram(program);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    for (const [target, source] of [
+      [texture, image],
+      [ring, atlas],
+    ] as const) {
+      if (!source) continue;
+      if (!target) throw Error("Missing texture");
+      gl.bindTexture(gl.TEXTURE_2D, target);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    }
+    const mode = gl.getUniformLocation(program, "mode"),
+      face = gl.getUniformLocation(program, "face");
+    const angles = gl.getUniformLocation(program, "angles"),
+      sweep = gl.getUniformLocation(program, "sweep");
+    let angle = frames.state.bearing,
+      from = angle,
+      to = angle,
+      started = 0;
     gl.uniform1f(gl.getUniformLocation(program, "diameter"), diameter);
     const survey = gl.getUniformLocation(program, "survey");
     const reflection = gl.getUniformLocation(program, "reflection");
     if (gl.getError() !== gl.NO_ERROR) throw Error("Dial texture unavailable");
     return {
       dispose,
-      draw(phase: number, x: number, y: number, enabled: boolean) {
+      draw(ms: number, phase: number, x: number, y: number, enabled: boolean) {
         gl.uniform3f(survey, phase * 0.03 - 0.01, 0.01 - phase * 0.03, 1.04 + phase * 0.02);
         gl.uniform3f(reflection, x / diameter, y / diameter, Number(enabled));
+        const state = frames.state;
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.uniform1i(mode, 0);
+        gl.uniform3f(
+          face,
+          ring ? state.faceX / diameter : 0,
+          ring ? state.faceY / diameter : 0,
+          ring ? 1000 / diameter : 1,
+        );
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (!ring) return;
+        if (to !== state.bearing) {
+          from = angle;
+          to = state.bearing;
+          started = state.time;
+        }
+        angle =
+          from + (to - from) * bearingEase(Math.min(1, Math.max(0, (state.time - started) / 300)));
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.bindTexture(gl.TEXTURE_2D, ring);
+        gl.uniform1i(mode, 1);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 258);
+        gl.uniform1i(mode, 2);
+        const turn = Math.PI * 2,
+          p = (ms % 7000) / 7000;
+        gl.uniform4f(
+          angles,
+          (-turn * (ms % 180000)) / 180000,
+          (turn * (ms % 14000)) / 14000,
+          (turn * (ms % 82000)) / 82000,
+          (angle * Math.PI) / 180,
+        );
+        gl.uniform1f(
+          sweep,
+          Math.max(
+            0,
+            Math.min(1, Math.min((p - 0.18) / 0.16, (0.55 - p) / 0.21) * state.intensity),
+          ),
+        );
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 65);
+        gl.disable(gl.BLEND);
       },
     };
   } catch (error) {
@@ -124,24 +188,27 @@ export function mountDial(
   canvas: HTMLCanvasElement,
   scale: number,
   signal: AbortSignal,
+  full: boolean,
 ) {
   const hud = face.closest<HTMLElement>(".hud");
   const terrain = face.querySelector<SVGSVGElement>(".terrain");
   const glint = face.querySelector<HTMLElement>(".glint");
   if (!hud || !terrain || !glint || signal.aborted) return;
   const diameter = face.clientWidth;
-  const size = Math.ceil(diameter * scale);
+  const host = full ? face.parentElement : face;
+  if (!host) return;
+  const size = Math.ceil((full ? 1000 : diameter) * scale);
   const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false });
   if (!gl || !size || size > gl.getParameter(gl.MAX_TEXTURE_SIZE)) return;
   canvas.width = canvas.height = size;
   if (gl.drawingBufferWidth !== size || gl.drawingBufferHeight !== size) return;
-  face.append(canvas);
+  host.append(canvas);
 
   let frame = 0;
   let pass: ReturnType<typeof pipeline> | undefined;
   const reset = () => {
     frames.cancel(frame);
-    delete face.dataset.renderer;
+    delete host.dataset.renderer;
     pass?.dispose();
     pass = undefined;
   };
@@ -150,24 +217,28 @@ export function mountDial(
     if (!pass || document.hidden) return;
     const { lightX, lightY } = frames.state;
     pass.draw(
+      Number(survey?.currentTime ?? 0),
       surveyPhase(Number(survey?.currentTime ?? 0)),
       lightX,
       lightY,
       hud.dataset.reflections === "true",
     );
-    if (!face.dataset.renderer) {
+    if (!host.dataset.renderer) {
       if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return reset();
-      face.dataset.renderer = "webgl2";
+      host.dataset.renderer = full ? "webgl2-full" : "webgl2";
     }
     frame = frames.request(draw);
   };
-  const image = contours(terrain, size);
+  const image = Promise.all([
+    contours(terrain, Math.ceil(diameter * scale)),
+    full ? contours(ringAtlas(host), size) : undefined,
+  ]);
   const start = async () => {
     try {
-      const source = await image;
+      const [source, atlas] = await image;
       if (signal.aborted || gl.isContextLost() || pass) return;
       gl.viewport(0, 0, size, size);
-      pass = pipeline(gl, source, diameter);
+      pass = pipeline(gl, source, diameter, atlas);
       draw();
     } catch (error) {
       if (signal.aborted) return;

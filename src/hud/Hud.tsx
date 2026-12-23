@@ -18,6 +18,7 @@ import { useScroll } from "../navigation/useScroll";
 import { Clock } from "./Clock";
 import { ConsolePanel } from "./ConsolePanel";
 import { type Display, defaults as displayDefaults, useObjectUrl } from "./display";
+import { frames } from "./frames";
 import { Glyph } from "./Glyph";
 import { Instrument } from "./Instrument";
 import { Locale, translate, useText } from "./locale";
@@ -142,8 +143,9 @@ const quickActions = [
 function bearing(stage: HTMLElement | undefined | null, angle: number) {
   const marker = stage?.querySelector<SVGElement>(".bearing");
   if (!marker) return;
-  const current = Number.parseFloat(marker.style.getPropertyValue("--bearing")) || 0;
-  marker.style.setProperty("--bearing", `${angle + 360 * Math.round((current - angle) / 360)}deg`);
+  const current = frames.state.bearing;
+  frames.state.bearing = angle + 360 * Math.round((current - angle) / 360);
+  marker.style.setProperty("--bearing", `${frames.state.bearing}deg`);
 }
 // Both cards follow the same curve. Move their common layer and keep the
 // controls mounted while scrolling, including focus and pressed state.

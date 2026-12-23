@@ -93,7 +93,9 @@ function Ticks({ compact }: { compact: boolean }) {
   );
 }
 
-const prototypeRequested = new URLSearchParams(location.search).get("renderer") === "webgl2";
+const renderer = new URLSearchParams(location.search).get("renderer");
+const full = renderer === "webgl2-full";
+const prototypeRequested = full || renderer === "webgl2";
 
 export const Instrument = memo(function Instrument({
   compact,
@@ -112,11 +114,12 @@ export const Instrument = memo(function Instrument({
     const canvas = surface.current;
     const controller = new AbortController();
     void import("./dialPass")
-      .then(({ mountDial }) => mountDial(target, canvas, passScale, controller.signal))
+      .then(({ mountDial }) => mountDial(target, canvas, passScale, controller.signal, full))
       .catch((error) => console.warn("Keeping CSS dial", error));
     return () => controller.abort();
   }, [passScale]);
 
+  compact = compact && !full;
   const layers = (
     <>
       <Ticks compact={compact} />

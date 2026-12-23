@@ -72,3 +72,36 @@ test("WebGL2 draws the dial, recovers after loss and yields to reduced motion", 
   await expect(page.locator(".terrain")).toBeVisible();
   await expect(page.locator(".terrain")).toHaveCSS("animation-name", "none");
 });
+
+test("full ring uses one canvas and 65 sprite instances, and restores CSS on loss", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (!window.WebGL2RenderingContext) return;
+    const api = WebGL2RenderingContext.prototype;
+    const original = api.drawArraysInstanced;
+    api.drawArraysInstanced = function (mode, first, count, instances) {
+      if (this.canvas instanceof HTMLCanvasElement)
+        this.canvas.dataset.instances = String(instances);
+      original.call(this, mode, first, count, instances);
+    };
+  });
+  await page.goto("/?renderer=webgl2-full");
+  test.skip(!(await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))));
+  const ring = page.locator(".instrument");
+  const canvas = ring.locator("canvas");
+  await expect(ring).toHaveAttribute("data-renderer", "webgl2-full", { timeout: 15000 });
+  await expect(canvas).toHaveAttribute("data-instances", "65");
+  await expect(ring.locator(".orbit").first()).toBeHidden();
+  await page.getByRole("button", { name: "Tasks", exact: true }).click();
+  await expect(page.locator(".secondary [data-id='002']")).toHaveAttribute("aria-pressed", "true");
+  const ext = await canvas.evaluateHandle((node) =>
+    (node as HTMLCanvasElement).getContext("webgl2")?.getExtension("WEBGL_lose_context"),
+  );
+  if (await ext.evaluate((x) => !!x)) {
+    await ext.evaluate((x) => x?.loseContext());
+    await expect(ring.locator(".orbit").first()).toBeVisible();
+    await ext.evaluate((x) => x?.restoreContext());
+    await expect(canvas).toBeVisible();
+  }
+});

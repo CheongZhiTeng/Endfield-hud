@@ -17,6 +17,9 @@ export class FrameScheduler {
     revision: 0,
     cost: 0,
     bearing: -158,
+    intensity: 1,
+    faceX: 0,
+    faceY: 0,
   };
   request(task: Task) {
     const id = ++this.serial;
