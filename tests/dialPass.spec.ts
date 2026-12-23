@@ -105,3 +105,38 @@ test("full ring uses one canvas and 65 sprite instances, and restores CSS on los
     await expect(canvas).toBeVisible();
   }
 });
+
+test("transferred ring survives rotation and the 240 Hz meter leaves effects enabled", async ({
+  page,
+}) => {
+  await page.goto("/?renderer=webgl2-transfer&perf=240");
+  test.skip(
+    !(await page.evaluate(
+      () =>
+        typeof OffscreenCanvas !== "undefined" && !!new OffscreenCanvas(1, 1).getContext("webgl2"),
+    )),
+  );
+  const surface = page.locator('.instrument[data-surface="transfer"] canvas');
+  await expect(surface).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#frame-monitor")).toContainText("FPS / 240 · P95");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".hud")).toHaveAttribute("data-rotated", "true");
+  await expect(page.locator(".hud")).toHaveAttribute("data-low", "false");
+  await expect(surface).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(surface).toHaveCount(0);
+  await expect(page.locator(".terrain")).toBeVisible();
+});
+
+test("missing canvas transfer keeps the CSS ring active", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "transferControlToOffscreen", {
+      value: undefined,
+    });
+  });
+  await page.goto("/?renderer=webgl2-transfer");
+  await page.waitForSelector('.hud[data-intro="false"]');
+  await expect(page.locator(".instrument canvas")).toHaveCount(0);
+  await expect(page.locator(".orbit").first()).toBeVisible();
+  await expect(page.locator(".terrain")).toHaveCSS("animation-name", "survey");
+});

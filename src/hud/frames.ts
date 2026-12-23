@@ -2,6 +2,7 @@
 type Task = (time: number) => void;
 export class FrameScheduler {
   private pending = new Map<number, Task>();
+  private renders = new Map<number, Task>();
   private handle = 0;
   private serial = 0;
   private start = 0;
@@ -21,15 +22,16 @@ export class FrameScheduler {
     faceX: 0,
     faceY: 0,
   };
-  request(task: Task) {
+  request(task: Task, phase: "update" | "render" = "update") {
     const id = ++this.serial;
-    this.pending.set(id, task);
+    (phase === "render" ? this.renders : this.pending).set(id, task);
     if (!this.handle && !document.hidden) this.handle = requestAnimationFrame(this.tick);
     return id;
   }
   cancel(id: number) {
     this.pending.delete(id);
-    if (!this.pending.size && this.handle) {
+    this.renders.delete(id);
+    if (!this.pending.size && !this.renders.size && this.handle) {
       cancelAnimationFrame(this.handle);
       this.handle = 0;
     }
@@ -37,7 +39,8 @@ export class FrameScheduler {
   visibility = () => {
     cancelAnimationFrame(this.handle);
     this.handle = this.start = 0;
-    if (!document.hidden && this.pending.size) this.handle = requestAnimationFrame(this.tick);
+    if (!document.hidden && (this.pending.size || this.renders.size))
+      this.handle = requestAnimationFrame(this.tick);
   };
   private tick = (time: number) => {
     this.handle = 0;
@@ -45,17 +48,22 @@ export class FrameScheduler {
     this.state.delta = this.start ? time - this.start : 0;
     this.state.time = this.start = time;
     const last = this.serial;
-    for (const [id, task] of this.pending) {
+    // The GPU must sample the pose and menu bearing from this very frame.
+    this.run(this.pending, last, time);
+    this.run(this.renders, last, time);
+    this.state.cost = performance.now() - now;
+  };
+  private run(queue: Map<number, Task>, last: number, time: number) {
+    for (const [id, task] of queue) {
       if (id > last) break;
-      this.pending.delete(id);
+      queue.delete(id);
       try {
         task(time);
       } catch (error) {
         reportError(error);
       }
     }
-    this.state.cost = performance.now() - now;
-  };
+  }
 }
 export const frames = new FrameScheduler();
 if (typeof document !== "undefined")

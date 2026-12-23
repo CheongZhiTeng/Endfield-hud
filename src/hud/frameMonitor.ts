@@ -1,16 +1,7 @@
+import { frameStats, type Target } from "./frameStats";
 import { frames } from "./frames";
-export type Target = 60 | 120 | 144 | 165 | 240;
-// Local, opt-in rAF timing. The target is a budget, never a frame limiter.
-export function frameStats(intervals: number[], target: Target) {
-  const sorted = intervals.slice().sort((a, b) => a - b);
-  const total = sorted.reduce((sum, dt) => sum + dt, 0);
-  return {
-    fps: total > 0 ? (sorted.length * 1000) / total : 0,
-    p95: sorted[Math.ceil(0.95 * sorted.length) - 1] ?? 0,
-    missed: sorted.filter((dt) => dt > 1500 / target).length,
-  };
-}
 
+export { frameStats, type Target };
 export function monitor(target: Target) {
   const meter = document.createElement("output");
   meter.id = "frame-monitor";
@@ -46,7 +37,7 @@ export function monitor(target: Target) {
   }
   function visibility() {
     cancelAnimationFrame(frame);
-    previous = intervals.length = 0;
+    previous = intervals.length = peak = longTasks = 0;
     meter.textContent = `FPS / ${target} · …`;
     if (!document.hidden) frame = requestAnimationFrame(draw);
   }

@@ -255,7 +255,7 @@ export function mountDial(
       host.dataset.surface = transfer ? "transfer" : "direct";
       host.dataset.renderer = full ? "webgl2-full" : "webgl2";
     }
-    frame = frames.request(draw);
+    frame = frames.request(draw, "render");
   };
   const image = Promise.all([
     contours(terrain, Math.ceil(diameter * scale)),
@@ -292,7 +292,7 @@ export function mountDial(
         frame = frames.request(() => {
           survey = terrain.getAnimations()[0];
           draw();
-        });
+        }, "render");
     },
     { signal },
   );
