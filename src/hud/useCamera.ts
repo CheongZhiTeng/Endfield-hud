@@ -49,30 +49,36 @@ export function useCamera(
     root.dataset.low = String(low);
     root.dataset.tier = low ? "2" : "0";
     const strength = (animation / 100) * (compact ? 0.52 : 1);
+    const angle = (strength * perspective) / 100;
+    const depth = (parallax / 100) * strength;
+    let lastX = NaN,
+      lastY = NaN;
     function paint() {
       if (!node) return;
-      const angle = (strength * perspective) / 100;
+      if (x === lastX && y === lastY) return;
+      lastX = x;
+      lastY = y;
       const pose = frames.state;
       pose.pitch = -y * 5 * angle;
       pose.yaw = x * 7 * angle;
       pose.x = x;
       pose.y = y;
       pose.revision++;
-      node.style.rotate = cameraRotation(pose.pitch, pose.yaw);
-      node.style.transform = x && angle ? `rotateZ(${x * 1.2 * angle}deg)` : "";
-      const depth = (parallax / 100) * strength;
+      const rotate = cameraRotation(pose.pitch, pose.yaw, x * 1.2 * angle);
+      if (node.style.rotate !== rotate) node.style.rotate = rotate;
       pose.faceX = x * 4 * depth;
       pose.faceY = y * 4 * depth;
       pose.intensity = animation / 100;
       pose.lightX = x * 180 * depth;
       pose.lightY = y * 115 * depth;
       for (const [el, dx, dy] of planes) {
-        if (!el) continue;
+        if (!el || (el === reflection && pose.glActive)) continue;
         const active = !low || el === node || el === wallpaper;
         if (!active && !el.style.translate) continue;
         const left = (x * dx * depth).toFixed(3);
         const top = (y * dy * depth).toFixed(3);
-        el.style.translate = active && (x || y) ? `${left}px ${top}px` : "";
+        const translate = active && (x || y) ? `${left}px ${top}px` : "";
+        if (el.style.translate !== translate) el.style.translate = translate;
       }
     }
     // Coalesce all pointer/sensor input for the next display refresh.

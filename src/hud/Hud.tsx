@@ -233,7 +233,7 @@ function Menu({
     function project(value: number) {
       const offset = ((1 - value) * hidden) / pitch;
       for (const { node, index } of rows)
-        node.style.transform = menuRowPosition(index - offset, compact).transform;
+        node.style.transform = menuRowPosition(index - offset, compact);
       if (activeRow >= 0)
         bearing(stage, Math.max(-28, Math.min(28, (activeRow - offset - 2) * 12)));
       const last = ((1 - previous) * hidden) / pitch;
@@ -344,8 +344,11 @@ function Menu({
 }
 
 export function Hud({ defaults }: { defaults: Preferences }) {
+  const fixture =
+    window.parent !== window && new URLSearchParams(location.search).get("benchmark") === "sample";
   const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadConfig>>>();
   useEffect(() => {
+    if (fixture) return;
     let active = true;
     const fallback = () => {
       if (active)
@@ -361,7 +364,16 @@ export function Hud({ defaults }: { defaults: Preferences }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [defaults]);
+  }, [defaults, fixture]);
+  if (fixture)
+    return (
+      <Dashboard
+        base={defaults}
+        defaults={defaults}
+        warning={false}
+        loaded={{ ...displayDefaults, quality: "high", sensor: "touch" }}
+      />
+    );
   return loaded ? (
     <Dashboard
       base={defaults}

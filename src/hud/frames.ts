@@ -13,6 +13,7 @@ export class FrameScheduler {
     yaw: 0,
     x: 0,
     y: 0,
+    glActive: false,
     lightX: 0,
     lightY: 0,
     revision: 0,

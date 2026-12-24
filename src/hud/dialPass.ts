@@ -125,21 +125,31 @@ function pipeline(
     gl.uniform1f(gl.getUniformLocation(program, "diameter"), diameter);
     const survey = gl.getUniformLocation(program, "survey");
     const reflection = gl.getUniformLocation(program, "reflection");
+    // The basic pass owns its context. Its face and texture stay bound until disposal.
+    if (!ring) {
+      gl.uniform1i(mode, 0);
+      gl.uniform3f(face, 0, 0, 1);
+    }
+    let lastX = NaN,
+      lastY = NaN,
+      lastEnabled = false;
     if (gl.getError() !== gl.NO_ERROR) throw Error("Dial texture unavailable");
     return {
       dispose,
       draw(ms: number, phase: number, x: number, y: number, enabled: boolean) {
         gl.uniform3f(survey, phase * 0.03 - 0.01, 0.01 - phase * 0.03, 1.04 + phase * 0.02);
-        gl.uniform3f(reflection, x / diameter, y / diameter, Number(enabled));
+        if (x !== lastX || y !== lastY || enabled !== lastEnabled) {
+          gl.uniform3f(reflection, x / diameter, y / diameter, Number(enabled));
+          lastX = x;
+          lastY = y;
+          lastEnabled = enabled;
+        }
         const state = frames.state;
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.uniform1i(mode, 0);
-        gl.uniform3f(
-          face,
-          ring ? state.faceX / diameter : 0,
-          ring ? state.faceY / diameter : 0,
-          ring ? 1000 / diameter : 1,
-        );
+        if (ring) {
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.uniform1i(mode, 0);
+          gl.uniform3f(face, state.faceX / diameter, state.faceY / diameter, 1000 / diameter);
+        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         if (!ring) return;
         if (to !== state.bearing) {
@@ -234,6 +244,12 @@ export function mountDial(
   let pass: ReturnType<typeof pipeline> | undefined;
   const reset = () => {
     frames.cancel(frame);
+    if (host.dataset.renderer) {
+      const pose = frames.state;
+      pose.glActive = false;
+      glint.style.translate =
+        pose.lightX || pose.lightY ? `${pose.lightX.toFixed(3)}px ${pose.lightY.toFixed(3)}px` : "";
+    }
     delete host.dataset.renderer;
     delete host.dataset.surface;
     pass?.dispose();
@@ -243,15 +259,11 @@ export function mountDial(
   const draw = () => {
     if (!pass || document.hidden) return;
     const { lightX, lightY } = frames.state;
-    pass.draw(
-      Number(survey?.currentTime ?? 0),
-      surveyPhase(Number(survey?.currentTime ?? 0)),
-      lightX,
-      lightY,
-      hud.dataset.reflections === "true",
-    );
+    const ms = Number(survey?.currentTime ?? 0);
+    pass.draw(ms, surveyPhase(ms), lightX, lightY, hud.dataset.reflections === "true");
     if (!host.dataset.renderer) {
       if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) return reset();
+      frames.state.glActive = true;
       host.dataset.surface = transfer ? "transfer" : "direct";
       host.dataset.renderer = full ? "webgl2-full" : "webgl2";
     }

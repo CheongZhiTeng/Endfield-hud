@@ -74,6 +74,12 @@ The standard URL keeps the CSS and SVG artwork. Automatic quality preserves all 
 
 The regular URL does not load the experiments or meter. The dial switches over after the first successful draw. Missing APIs, unsupported buffer sizes, context loss, Low, disabled ambient motion or reduced motion keep or restore the CSS path. Context restoration rebuilds textures. All experiments keep HTML controls and keyboard navigation. The meter shows callback FPS, P95 interval, counts above 1.5 frame budgets, peak scheduler execution time and long tasks when supported. It never caps the browser's native refresh rate.
 
+#### In-browser comparison
+
+Open `/?benchmark=1` and click **开始测试**. Leave the tab visible, keep the viewport fixed and wait about 2½ minutes. The test loads two same-origin scenes in turn with temporary High effects, default module order and touch fallback. It measures CSS first, then the basic WebGL2 dial. Each pass covers idle (10 s), pointer motion (20 s), wheel scrolling (15 s) and simultaneous motion and scrolling (20 s). It recentres the camera and menu outside each timed window.
+
+The report includes viewport, screen dimensions in CSS pixels, device pixel ratio, estimated browser callback cadence, comparison budget, FPS, slowest 1% FPS, P95 interval and percentage above 1.5 budgets. Copy or download the JSON locally. Switching tabs, resizing, reduced motion or unavailable WebGL2 interrupts the comparison. The test leaves saved display preferences unchanged. Use the CLI and real presentation measurements for formal hardware acceptance.
+
 #### Reproducible checks
 
 Use Node 24 and Chromium as for the browser tests. Keep the headed browser visible on the target display, at native resolution, 100% zoom, with the pointer still and recording disabled. The runner builds production assets and creates disposable profiles with High effects, device scale factor 1 and external requests blocked.
