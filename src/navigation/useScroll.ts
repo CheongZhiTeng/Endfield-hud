@@ -17,9 +17,8 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
   const element = useRef<HTMLDivElement>(null);
   const [motion] = useState(() => new ScrollMotion());
   const [position, setPosition] = useState(1);
-  // The lab consumes every sample. The HUD paints transforms directly and
-  // asks React to rebind only at row, focusability or edge transitions.
-  const paint = useRef<((value: number) => boolean) | null>(null);
+  // The lab consumes React state. The HUD updates its fixed row set directly.
+  const paint = useRef<((value: number) => void) | null>(null);
   const frame = useRef(0);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
@@ -28,7 +27,8 @@ export function useScroll(hidden: number, viewport: number, reduced: boolean, ro
     function draw() {
       frames.cancel(frame.current);
       const next = motion.advance(seconds());
-      if (!paint.current || paint.current(next)) setPosition(next);
+      if (paint.current) paint.current(next);
+      else setPosition(next);
       if (motion.animating) frame.current = frames.request(draw);
     },
     [motion],

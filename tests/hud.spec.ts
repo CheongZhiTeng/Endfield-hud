@@ -316,3 +316,73 @@ test("module cards translate along the curve without shearing during a scroll", 
   await tile.click();
   await expect(tile).toHaveAttribute("aria-pressed", "true");
 });
+
+test.describe("fast module swipes", () => {
+  test.use({ hasTouch: true, reducedMotion: "no-preference" });
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1536, 960],
+  ] as const) {
+    test(`a large move keeps visible rows and active controls in sync at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator(".hud")).toHaveAttribute("data-intro", "false");
+      const menu = page.locator(".viewport");
+      const box = await menu.boundingBox();
+      if (!box) throw Error("Missing menu");
+      // Inspect the DOM in the input task, before an asynchronous render can
+      // fill a gap that would flash for one frame.
+      await menu.evaluate((node) => {
+        const record = () => {
+          const visible = Array.from(
+            node.querySelectorAll(".menu-row:has(button:enabled)"),
+            (row) => row.getAttribute("data-row"),
+          );
+          const tabs = node.querySelectorAll('button:enabled[tabindex="0"]').length;
+          node.setAttribute("data-swipe-result", `${visible.join(",")}/${tabs}`);
+        };
+        document.addEventListener("pointermove", record);
+        document.addEventListener(
+          "pointerup",
+          () => document.removeEventListener("pointermove", record),
+          { once: true },
+        );
+      });
+      const c = await page.context().newCDPSession(page);
+      const point = (f: number) => ({
+        x: box.x + box.width * (width < height ? f : 0.55),
+        y: box.y + box.height * (width < height ? 0.55 : 1 - f),
+      });
+      await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point(0.08)] });
+      await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point(0.87)] });
+      await expect(menu).toHaveAttribute("data-swipe-result", "4,5,6,7,8/1");
+      await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point(0.12)] });
+      await expect(menu).toHaveAttribute("data-swipe-result", "0,1,2,3,4/1");
+      await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    });
+  }
+});
+
+test("desktop wheel preserves hit targets and the single menu tab stop after reversing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 960 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".hud")).toHaveAttribute("data-intro", "false");
+  const menu = page.locator(".viewport");
+  await menu.hover();
+  const tabStop = menu.locator('button:enabled[tabindex="0"]');
+  await page.mouse.wheel(0, 1450);
+  await expect(menu).toHaveAttribute("data-fade-bottom", "false");
+  await expect(tabStop).toHaveCount(1);
+  await menu.locator('[data-id="096"]').click();
+  await expect(menu.locator('[data-id="096"]')).toHaveAttribute("aria-pressed", "true");
+  await menu.hover();
+  await page.mouse.wheel(0, -1450);
+  await expect(menu).toHaveAttribute("data-fade-top", "false");
+  await expect(tabStop).toHaveAttribute("data-id", "002");
+  await tabStop.click();
+  await expect(menu.locator('[data-id="002"]')).toHaveAttribute("aria-pressed", "true");
+});

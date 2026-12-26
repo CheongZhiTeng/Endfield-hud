@@ -63,7 +63,7 @@ The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The defa
 
 ### Phase 8.6–8.99 rendering and frame timing
 
-The standard URL keeps the CSS and SVG artwork. Automatic quality preserves all effects. The shared animation clock updates camera pose and menu bearing before the optional GPU draw, suspends work in hidden tabs and leaves idle ambient motion on its CSS timeline. Scrolling updates existing row transforms directly. React rebinds tiles at visibility, row and edge transitions. The timer updates its own display independently. Local wallpaper previews share object URLs and the stationary blur is separate from the moving light.
+The standard URL keeps the CSS and SVG artwork. Automatic quality preserves all effects. The shared animation clock updates camera pose and menu bearing before the optional GPU draw, suspends work in hidden tabs and leaves idle ambient motion on its CSS timeline. The HUD keeps the module rows mounted and updates positions, hit targets, keyboard focus order and edge fades together during scrolling. The timer updates its own display independently. Local wallpaper previews share object URLs and the stationary blur is separate from the moving light.
 
 | Local query | Artwork path |
 | --- | --- |
@@ -130,7 +130,7 @@ Reviewed 2026-12-13. The engineering report and the inspected [EndfieldHUD main 
 
 | Upstream paths and symbols | Web treatment |
 | --- | --- |
-| windows/core/source_watch_layout.cpp, DesktopNavigationLayout::sample and apply | src/navigation/layout.ts translates normalized top = 1, pool bounds, modulo assignment and depth. The web pool uses two columns, no content padding and one overscan row on either side. An odd final row has one button. React keys follow entry IDs. |
+| windows/core/source_watch_layout.cpp, DesktopNavigationLayout::sample and apply | src/navigation/layout.ts translates normalized top = 1, pool bounds, modulo assignment and depth. The lab exercises the recycled pool. The HUD keeps stable rows for its bounded list, with two columns, no content padding and one overscan row on either side. An odd final row has one button. React keys follow entry IDs. |
 | windows/core/motion.hpp and motion.cpp, DesktopScrollMotion, ModuleTransitionStyle, DesignEasing | motion.ts adapts the analytic spring, velocity, time cap, wheel and gesture limits, direct drag, reduced motion and easing. Regression values come from windows/tests/motion_tests.cpp. Browser wheel momentum arrives as wheel events. |
 | windows/app/source_watch_session.cpp, scroll, scrollDirection, scrollIndicatorAt | useScroll.ts and input.ts adapt hit testing to clipped DOM controls, pointer capture, wheel units and keyboard focus. The five-pixel drag threshold and 16-pixel line unit are web defaults. |
 | windows/core/source_camera.cpp, GyroMotion and SourceCamera::eulerQuaternion | camera.ts composes yaw and pitch with zero roll. The live HUD interpolates directly on the hit-tested surface in useCamera.ts with elapsed time and adjustable smoothing. The lab retains the original ease-out. |

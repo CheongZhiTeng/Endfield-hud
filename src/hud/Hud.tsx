@@ -13,7 +13,7 @@ import {
 import { type LinkId, services } from "../modules/model";
 import { Tools, useRuntime, useTools } from "../modules/runtime";
 import { nextIndex, reveal } from "../navigation/input";
-import { fitStage, geometry, sample } from "../navigation/layout";
+import { fitStage } from "../navigation/layout";
 import { useScroll } from "../navigation/useScroll";
 import { Clock } from "./Clock";
 import { ConsolePanel } from "./ConsolePanel";
@@ -85,21 +85,10 @@ interface TileProps {
   corners?: Corners;
   position?: CSSProperties;
   selected: boolean;
-  enabled?: boolean;
-  tabIndex?: number;
   choose: (id: string) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
 }
-function Tile({
-  item,
-  corners,
-  position,
-  selected,
-  enabled = true,
-  tabIndex,
-  choose,
-  onKeyDown,
-}: TileProps) {
+function Tile({ item, corners, position, selected, choose, onKeyDown }: TileProps) {
   const badge = useTools().badges[item.id];
   const shortcut = corners && shortcutStyles(corners);
   return (
@@ -111,8 +100,6 @@ function Tile({
         aria-label={item.label}
         aria-pressed={selected}
         title={shortcut ? undefined : item.label}
-        disabled={!enabled}
-        tabIndex={tabIndex}
         onKeyDown={onKeyDown}
         onClick={() => choose(item.id)}
         style={shortcut?.surface}
@@ -153,16 +140,12 @@ const MenuPair = memo(function MenuPair({
   items,
   index,
   selected,
-  enabled,
-  tabStop,
   choose,
   navigate,
 }: {
   items: Item[];
   index: number;
   selected: string;
-  enabled: boolean;
-  tabStop?: string;
   choose: TileProps["choose"];
   navigate: (event: KeyboardEvent, index: number) => void;
 }) {
@@ -174,8 +157,6 @@ const MenuPair = memo(function MenuPair({
           item={item}
           position={{ left: column === 0 ? -65 : 65 }}
           selected={selected === item.id}
-          enabled={enabled}
-          tabIndex={tabStop === item.id ? 0 : -1}
           choose={choose}
           onKeyDown={(event) => navigate(event, index + column)}
         />
@@ -202,57 +183,61 @@ function Menu({
   const t = useText();
   const pitch = 108;
   const viewportHeight = 578;
-  const viewport = pitch * 5;
-  const layout = geometry(items.length, {
-    step: pitch,
-    viewport,
-    scale: 1,
-    depths: [0, 0, 0, 0, 0, 0, 0, 0],
-  });
-  const { hidden } = layout;
-  const { position, motion, handlers, jump, paint } = useScroll(
-    hidden,
-    viewportHeight,
-    reduced,
-    rotated,
-  );
-  const tiles = sample(items, layout, position);
+  const visibleRows = 5;
+  const viewport = pitch * visibleRows;
+  const hidden = Math.max(0, Math.ceil(items.length / 2) * pitch - viewport);
+  const { motion, handlers, jump, paint } = useScroll(hidden, viewportHeight, reduced, rotated);
   const activeRow = Math.floor(items.findIndex((item) => item.id === selected) / 2);
   const menuRef = handlers.ref;
-  // A new integer row changes the pool. Half steps change button visibility.
 
+  // Keep all module rows mounted. A fast swipe can cross the entire overscan
+  // window before React commits, so project geometry and hit targets together.
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
     const rows = Array.from(menu.querySelectorAll<HTMLElement>(".menu-row"), (node) => ({
       node,
       index: Number(node.dataset.row),
+      buttons: Array.from(node.querySelectorAll("button")),
     }));
     const stage = menu.closest<HTMLElement>(".stage");
-    let previous = position;
-    function project(value: number) {
+    let previousFirst = Number.NaN;
+    const project = (value: number) => {
       const offset = ((1 - value) * hidden) / pitch;
-      for (const { node, index } of rows)
-        node.style.transform = menuRowPosition(index - offset, compact);
+      const first = Math.ceil(offset - 0.5);
+      const end = first + visibleRows;
+      const tabRow = activeRow >= first && activeRow < end ? activeRow : Math.max(0, first);
+      for (const { node, index, buttons } of rows) {
+        if (first !== previousFirst) {
+          // Keep one extra row at each edge for partial cards and shadows.
+          const outside = index < first - 1 || index > end;
+          if (node.hidden !== outside) node.hidden = outside;
+          const disabled = index < first || index >= end;
+          for (const button of buttons) {
+            const tabStop =
+              index === tabRow &&
+              (tabRow === activeRow ? button.dataset.id === selected : button === buttons[0]);
+            const tabIndex = tabStop ? 0 : -1;
+            if (button.disabled !== disabled) button.disabled = disabled;
+            if (button.tabIndex !== tabIndex) button.tabIndex = tabIndex;
+          }
+        }
+        if (!node.hidden) node.style.transform = menuRowPosition(index - offset, compact);
+      }
+      previousFirst = first;
+      const top = String(hidden > 0 && value < 1),
+        bottom = String(hidden > 0 && value > 0);
+      if (menu.dataset.fadeTop !== top) menu.dataset.fadeTop = top;
+      if (menu.dataset.fadeBottom !== bottom) menu.dataset.fadeBottom = bottom;
       if (activeRow >= 0)
         bearing(stage, Math.max(-28, Math.min(28, (activeRow - offset - 2) * 12)));
-      const last = ((1 - previous) * hidden) / pitch;
-      const changed =
-        Math.floor(offset) !== Math.floor(last) ||
-        Math.ceil(offset - 0.5) !== Math.ceil(last - 0.5) ||
-        previous < 1 !== value < 1 ||
-        previous > 0 !== value > 0;
-      previous = value;
-      return changed;
-    }
+    };
     paint.current = project;
     project(motion.position);
     return () => {
       paint.current = null;
     };
-  }, [menuRef, activeRow, hidden, compact, paint, motion, position]);
-  const active =
-    tiles.find((t) => t.visible && t.entry.id === selected) ?? tiles.find((t) => t.visible);
+  }, [menuRef, activeRow, selected, hidden, compact, paint, motion]);
   const [focus, setFocus] = useState<string>();
   useLayoutEffect(() => {
     if (!focus) return;
@@ -304,24 +289,18 @@ function Menu({
         })}
       </nav>
       <nav aria-label={t("Modules")} className="modules">
-        <div
-          className="viewport"
-          style={{ height: viewportHeight }}
-          data-fade-top={hidden > 0 && position < 1}
-          data-fade-bottom={hidden > 0 && position > 0}
-          {...handlers}
-        >
+        <div className="viewport" style={{ height: viewportHeight }} {...handlers}>
           {items.length === 0 && <p className="empty-menu">{t("Enable modules in Settings")}</p>}
-          {tiles.map(
-            ({ entry, index, row, column, visible }) =>
-              column === 0 && (
+          {items.map(
+            (entry, index) =>
+              index % 2 === 0 && (
                 <div
                   className="menu-row"
-                  data-row={row}
+                  data-row={index / 2}
                   key={entry.id}
                   style={
                     {
-                      "--row": row,
+                      "--row": index / 2,
                     } as CSSProperties
                   }
                 >
@@ -329,8 +308,6 @@ function Menu({
                     items={items}
                     index={index}
                     selected={selected}
-                    enabled={visible}
-                    tabStop={active?.entry.id}
                     choose={choose}
                     navigate={navigate}
                   />
