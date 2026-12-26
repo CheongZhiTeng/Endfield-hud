@@ -22,15 +22,15 @@
 }
 .hud[data-rotated="true"] :is(.wallpaper, .wallpaper-haze) {
   inset: 50% auto auto 50%;
-  width: calc(100dvh + 120px);
-  height: calc(100vw + 120px);
+  width: calc(var(--view-height) + 120px);
+  height: calc(var(--view-width) + 120px);
   transform: translate(-50%, -50%) rotate(90deg);
 }
 .wallpaper[data-custom="true"] {
   filter: blur(var(--blur));
 }
-.hud[data-reduced="false"] :is(.stage, .wallpaper),
-.hud[data-reduced="false"][data-tier="0"] :is(.console, .instrument) {
+.hud:not(.compact)[data-reduced="false"] :is(.stage, .wallpaper),
+.hud:not(.compact)[data-reduced="false"][data-tier="0"] :is(.console, .instrument) {
   will-change: transform;
 }
 .housing {
@@ -515,9 +515,28 @@
     display: block;
   }
 }
+.hud.compact .glint::before,
+.hud.compact :is(.wallpaper-pan, .trace-pan),
 .hud[data-reduced="true"] :is(.wallpaper-pan, .trace-pan) {
   will-change: auto;
 }
 .menu-row {
   contain: layout style;
+}
+
+/* On high-DPR phones, the sparse SVG ticks can otherwise allocate a second
+   full dial texture. Animate their local angle on the existing bezel. */
+@property --tick-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes tick-angle {
+  to {
+    --tick-angle: 360deg;
+  }
+}
+.hud.compact[data-ambient="true"] .tick-track[data-local-angle="true"] {
+  animation-name: tick-angle;
+  transform: rotate(var(--tick-angle));
 }

@@ -4,13 +4,14 @@ import { cameraRotation } from "../navigation/camera";
 import type { Display } from "./display";
 import { axis, gravity, localAxes, supported } from "./orientation";
 import { followWeight } from "./quality";
+import type { HudViewport } from "./viewport";
 
 export function useCamera(
   stage: RefObject<HTMLDivElement | null>,
   disabled: boolean,
   editing: boolean,
   display: Display,
-  rotated: boolean,
+  viewport: HudViewport,
   compact: boolean,
   calibration: number,
   fallback: () => void,
@@ -18,6 +19,7 @@ export function useCamera(
   const { perspective, parallax, animation, smoothing, sensitivity, sensor, quality, reflections } =
     display;
 
+  const { rotated } = viewport;
   const origin = useRef<
     { angles: readonly [number, number]; calibration: number; rotated: boolean } | undefined
   >(undefined);
@@ -118,8 +120,8 @@ export function useCamera(
     function point(e: PointerEvent) {
       aim(
         ...localAxes(
-          (2 * e.clientX) / innerWidth - 1,
-          (2 * e.clientY) / innerHeight - 1,
+          (2 * (e.clientX - viewport.x)) / viewport.width - 1,
+          (2 * (e.clientY - viewport.y)) / viewport.height - 1,
           rotated ? 90 : 0,
         ),
       );
@@ -238,6 +240,7 @@ export function useCamera(
     parallax,
     smoothing,
     quality,
+    viewport,
     rotated,
     compact,
     sensor,

@@ -8,6 +8,15 @@ export default defineConfig({
   use: {
     baseURL,
     launchOptions: {
+      args:
+        process.env.HUD_GPU_STRESS === "1"
+          ? [
+              "--enable-gpu",
+              "--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader",
+              "--force-gpu-mem-available-mb=64",
+            ]
+          : undefined,
       executablePath:
         process.env.CHROMIUM_PATH ??
         (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),

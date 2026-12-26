@@ -22,7 +22,7 @@
 }
 .hud .workspace:modal {
   position: fixed;
-  inset: 50% auto auto 50%;
+  inset: var(--center-y) auto auto var(--center-x);
   width: 1120px;
   height: 755px;
   transform: translate(-50%, -50%) rotate(var(--panel-turn)) scale(var(--panel-scale));

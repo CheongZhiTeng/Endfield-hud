@@ -13,7 +13,6 @@ import {
 import { type LinkId, services } from "../modules/model";
 import { Tools, useRuntime, useTools } from "../modules/runtime";
 import { nextIndex, reveal } from "../navigation/input";
-import { fitStage } from "../navigation/layout";
 import { useScroll } from "../navigation/useScroll";
 import { Clock } from "./Clock";
 import { ConsolePanel } from "./ConsolePanel";
@@ -37,6 +36,7 @@ import {
 import { Avatar, Settings } from "./Settings";
 import { clickTone } from "./sound";
 import { useCamera } from "./useCamera";
+import { layout, useViewport } from "./viewport";
 import "./hud.css";
 import "./settings.css";
 import "./motion.css";
@@ -46,27 +46,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function watchMotion(callback: () => void) {
   reducedMotion.addEventListener("change", callback);
   return () => reducedMotion.removeEventListener("change", callback);
-}
-function dimensions() {
-  const width = window.innerWidth,
-    height = window.innerHeight;
-  const rotated = width < height;
-  const wide = rotated ? height : width;
-  const short = rotated ? width : height;
-  const compact = short < 620;
-  // A tighter vertical crop keeps the same ten module slots on phones.
-  const scale = Math.min(wide / 1536, short / 790);
-  const fit = compact
-    ? { scale, left: (wide - 1536 * scale) / 2, top: short / 2 - 570 * scale }
-    : fitStage(wide, short);
-  return {
-    compact,
-    rotated,
-    scale: fit.scale,
-
-    left: rotated ? width - fit.top : fit.left,
-    top: rotated ? fit.left : fit.top,
-  };
 }
 function shortcutStyles(corners: Corners) {
   const width = 195;
@@ -155,7 +134,7 @@ const MenuPair = memo(function MenuPair({
         <Tile
           key={item.id}
           item={item}
-          position={{ left: column === 0 ? -65 : 65 }}
+          position={{ left: column * 130 }}
           selected={selected === item.id}
           choose={choose}
           onKeyDown={(event) => navigate(event, index + column)}
@@ -440,19 +419,28 @@ function Dashboard({
     });
   }
 
-  const [frame, resize] = useState(dimensions);
-  const { compact, rotated } = frame;
-  const width = window.innerWidth,
-    height = window.innerHeight;
-  const scale = Math.min(
-    (frame.scale * appearance.zoom) / 100,
-    Math.max(width, height) / 1480,
-    Math.min(width, height) / (compact ? 790 : 866),
+  const viewport = useViewport();
+  const { width, height, rotated, x, y, dpr } = viewport;
+  const { compact, scale, left, top, panelX, panelY, hit, labelScale } = layout(
+    viewport,
+    appearance.zoom,
   );
-  const left = width / 2 + ((frame.left - width / 2) * scale) / frame.scale;
-  const top = height / 2 + ((frame.top - height / 2) * scale) / frame.scale;
   const [selected, choose] = useState("hub");
   const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    if (query.get("debug") !== "render") return;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void import("./renderMonitor").then(({ monitor }) => {
+      const root = stage.current?.closest<HTMLElement>(".hud");
+      if (!disposed && root) stop = monitor(root, query.get("isolate"));
+    });
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  }, []);
   const reduced =
     useSyncExternalStore(watchMotion, () => reducedMotion.matches) ||
     appearance.reduceMotion ||
@@ -485,7 +473,7 @@ function Dashboard({
     reduced || hidden,
     editing || expanded || setupRepo,
     appearance,
-    rotated,
+    viewport,
     compact,
     calibration,
     fallback,
@@ -523,13 +511,6 @@ function Dashboard({
   useLayoutEffect(() => {
     if (!module) bearing(stage.current, shortcutIndex < 0 ? -132 : -158 - shortcutIndex * 15);
   }, [module, shortcutIndex]);
-  useEffect(() => {
-    function update() {
-      resize(dimensions());
-    }
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
   return (
     <Tools.Provider value={tools}>
       <Locale.Provider value={view.locale}>
@@ -552,6 +533,14 @@ function Dashboard({
           onWheelCapture={() => setIntro(false)}
           style={
             {
+              width,
+              height,
+              left: x,
+              top: y,
+              "--view-width": `${width}px`,
+              "--view-height": `${height}px`,
+              "--center-x": `${x + width / 2}px`,
+              "--center-y": `${y + height / 2}px`,
               "--accent": appearance.accent,
               "--ink": light ? "#101217" : "white",
               "--highlight": light
@@ -560,11 +549,11 @@ function Dashboard({
               "--tile-opacity": appearance.opacity / 100,
               "--card": view.card,
               "--trim": view.trim,
-              "--label-scale": ((appearance.zoom / 100) * frame.scale) / scale,
-              "--panel-x": `${left + (rotated ? -(compact ? 488 : 502) : 780) * scale}px`,
-              "--panel-y": `${top + (rotated ? 780 : compact ? 488 : 502) * scale}px`,
+              "--label-scale": labelScale,
+              "--panel-x": `${panelX}px`,
+              "--panel-y": `${panelY}px`,
               "--panel-scale": scale,
-              "--hit": `${Math.ceil(44 / scale)}px`,
+              "--hit": `${hit}px`,
               "--panel-turn": rotated ? "90deg" : "0deg",
               "--intensity": appearance.animation / 100,
               "--brightness": appearance.brightness / 100,
@@ -590,21 +579,19 @@ function Dashboard({
           </div>
           <div
             className="scene"
-            style={
-              {
-                left,
-                top,
-
-                transform: `rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
-              } as CSSProperties
-            }
+            style={{
+              left: rotated ? width - top : left,
+              top: rotated ? left : top,
+              rotate: rotated ? "90deg" : "none",
+              scale,
+            }}
           >
             <div className="stage" ref={stage}>
               <Instrument
                 compact={sharedDial(appearance.quality, compact)}
                 passScale={
                   !intro && !reduced && appearance.ambient && appearance.quality !== "low"
-                    ? scale * window.devicePixelRatio
+                    ? scale * dpr
                     : 0
                 }
               />

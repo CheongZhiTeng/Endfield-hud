@@ -61,6 +61,14 @@ The existing endfield-appearance database retains legacy display values. Version
 
 The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The default scene uses an original industrial valley illustration. The wallpaper, instrument, player, menus, floating clock and operator card move at different depths. The camera settles where the pointer stops. The Display settings control smoothing, reflections, sensor sensitivity and quality. Automatic keeps the full lighting, depth and animated dial, sharing a drawing surface on compact screens. High keeps the dial layers separate. Only an explicit Low selection reduces the effects. The first pointer event starts a move immediately. Subsequent frames use elapsed time and settle at the requested position. Camera animation stops scheduling callbacks when it comes to rest.
 
+### Phase 8.99.1 · Mobile rendering checks
+
+The HUD, wallpaper, camera input and dialogs share the visible viewport. The layout orientation stays fixed while the keyboard changes the visible area. Compact screens use planar row movement, fewer forced compositor layers and, where registered CSS properties are available, a rotating tick angle painted with the SVG bezel.
+
+Use `?debug=render` to show viewport size, pixel ratio, rotation, active renderer, camera angles and tile hit counts. In DevTools, `window.hudRender.read()` samples bounds and `window.hudRender.history` retains up to 60 local samples at 500 ms intervals. Add one of `&isolate=camera`, `&isolate=mask` or `&isolate=layers` to neutralize the stage transform, remove masks or clear layer hints for comparison. Reload without the query to restore normal rendering. Compare screenshots with the reported bounds because hit testing can succeed even when raster tiles are missing.
+
+Run `npm run test:e2e -- tests/render.spec.ts` for pixel checks and simulated keyboard changes. For a resource-constrained Chromium run, use `HUD_GPU_STRESS=1 npm run test:e2e -- tests/render.spec.ts -g "mobile css" --workers=1`. This requests SwiftShader, a 64 MB GPU budget and DPR 3. Confirm on physical Android hardware separately by opening and dismissing the address bar, swiping the menu and changing settings in both Brave and Chrome.
+
 ### Phase 8.6–8.99 rendering and frame timing
 
 The standard URL keeps the CSS and SVG artwork. Automatic quality preserves all effects. The shared animation clock updates camera pose and menu bearing before the optional GPU draw, suspends work in hidden tabs and leaves idle ambient motion on its CSS timeline. The HUD keeps the module rows mounted and updates positions, hit targets, keyboard focus order and edge fades together during scrolling. The timer updates its own display independently. Local wallpaper previews share object URLs and the stationary blur is separate from the moving light.
