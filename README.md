@@ -1,5 +1,9 @@
 # Endfield HUD
 
+### Phase 9 · Release candidate
+
+The default stays CSS/SVG with all automatic effects. GPU experiments remain opt-in. See [the release checklist](RELEASE.md) for the hardware gates and rollback procedure. Open [the comparison page](./?benchmark=1) in a running build. Use `npm run bench:pack` for a standalone desktop test folder.
+
 ### Phase 8.5 · Public, local-first HUD
 
 Open `/` without an account. The default profile is **Operator** with a generic avatar. The clock follows the device time zone and the initial language follows the browser (English fallback). Edit both in Settings. Select **GitHub Repos** to enter a public GitHub username once. This opens that user’s repository list. Clear the repository URL in Settings to choose another username. MicroHub opens https://fysamcs.github.io/. YouTube, Spotify and Gmail open their public home pages. External tabs receive no opener or referrer.
@@ -84,22 +88,26 @@ The regular URL does not load the experiments or meter. The dial switches over a
 
 #### In-browser comparison
 
-Open `/?benchmark=1` and click **开始测试**. Leave the tab visible, keep the viewport fixed and wait about 2½ minutes. The test loads two same-origin scenes in turn with temporary High effects, default module order and touch fallback. It measures CSS first, then the basic WebGL2 dial. Each pass covers idle (10 s), pointer motion (20 s), wheel scrolling (15 s) and simultaneous motion and scrolling (20 s). It recentres the camera and menu outside each timed window.
+Open `/?benchmark=1`. Leave the tab visible, keep the viewport fixed and close any screen recorder. Select a preset and click **开始测试**.
 
-The report includes viewport, screen dimensions in CSS pixels, device pixel ratio, estimated browser callback cadence, comparison budget, FPS, slowest 1% FPS, P95 interval and percentage above 1.5 budgets. Copy or download the JSON locally. Switching tabs, resizing, reduced motion or unavailable WebGL2 interrupts the comparison. The test leaves saved display preferences unchanged. Use the CLI and real presentation measurements for formal hardware acceptance.
+- **快速** compares CSS and basic WebGL2 across idle (10 s), pointer motion (20 s), wheel scrolling (15 s) and simultaneous motion and scrolling (20 s). Allow 138 seconds plus page loads.
+- **完整** measures all four paths across eight scenarios in alternating order over five rounds. Allow at least 3 h 6 min 40 s plus page loads. Use the desktop runner for unattended testing.
+- **自定义** selects individual renderers, scenes, target, duration and rounds. Module navigation runs for at least 20 seconds. Short runs are diagnostic only.
+
+Each scene gets a fresh embedded HUD, temporary High effects, a fixed module order, English controls, a sample note and touch fallback. This page skips local settings, records and cross-tab updates. A live chart shows recent callback FPS. Local JSON includes the build, viewport, screen size in CSS pixels, DPR, estimated callback cadence, WebGL2 availability, goal, per-round samples and medians. Cancelling, backgrounding, resizing or changing reduced motion stops the run. A failed renderer is marked incomplete and the next one is attempted. Incomplete rounds never count toward a passing result.
 
 #### Reproducible checks
 
 Use Node 24 and Chromium as for the browser tests. Keep the headed browser visible on the target display, at native resolution, 100% zoom, with the pointer still and recording disabled. The runner builds production assets and creates disposable profiles with High effects, device scale factor 1 and external requests blocked.
 
 ```sh
-npm run bench -- --compare --layers --trace --json=compare.json
-npm run bench -- --suite=full --width=1920 --json=desktop.json
-npm run bench -- --suite=full --width=2560 --json=high-refresh.json
+npm run bench -- --pair --layers --trace --json=compare.json
+npm run bench -- --hardware --suite=full --compare --raw --layers --trace --width=1920 --json=desktop.json
+npm run bench -- --hardware --suite=full --compare --raw --layers --trace --width=2560 --json=high-refresh.json
 npm run bench -- --suite=stress --width=3840 --renderer=webgl2-full --json=stress.json
 ```
 
-- Quick mode measures idle, pointer, wheel and combined input for eight seconds each. Full adds 27-module navigation, display settings, local note search and rotated mobile touch. Each full scenario defaults to five 60-second measurements with 10 seconds of warm-up. Use `--scenario=combined`, `--runs=1`, `--warmup=1`, `--seconds=5` or `--headless` for focused regression checks. The module traversal checks all 27 IDs in runs of at least 20 seconds.
+- Quick mode uses the browser preset timings. CLI defaults to CSS. Add `--pair` for CSS and basic WebGL2 or `--compare` for all four. Full adds 27-module navigation, display settings, local note search and rotated mobile touch. Each full scenario defaults to five 60-second measurements with 10 seconds of warm-up. Use `--scenario=combined`, `--runs=1`, `--warmup=1`, `--seconds=5` or `--headless` for focused regression checks. The module traversal checks all 27 IDs in runs of at least 20 seconds.
 - Choose a single path via `--renderer=css`, `--renderer=webgl2` (also `--webgl2`), `--renderer=webgl2-full` or `--renderer=webgl2-transfer`. `--compare` alternates the order each round. Timed samples reject backgrounding or renderer fallback. Add `--raw` to include frame intervals in the JSON file.
 - `--layers` counts drawing layers and sums their overlapping bounds in megapixels. `--trace` runs separately after the timed scenarios and reports response to synthetic input, Chromium events, WebGL draws, estimated uncompressed texture bytes and asynchronous GPU timer samples where available. Missing GPU times are null. These figures cannot establish total VRAM use or hardware input-to-photon latency.
 - Stress mode alternates orientation, scale and blur over 50 wallpaper changes using generated 1080p, 1440p and 4K images. It restores the requested viewport and drives camera and wheel for 30 minutes, reporting the JS heap, DOM nodes, canvas count and layout count. Use 4K for stress only. No personal files are used.
@@ -107,7 +115,9 @@ npm run bench -- --suite=stress --width=3840 --renderer=webgl2-full --json=stres
 
 On supported touch devices **Enable motion** requests orientation access. The first valid reading establishes the neutral angle. **Use touch** or denied access selects touch parallax. Missing readings for three seconds also select touch. Move a finger on the dial outside the controls to change the view. Menu swipes have their own inertial scroll. Use **Display → Calibrate**, close settings and hold the device still to reset the neutral angle. Turning the device resets calibration. The sensor choice is local and raw samples stay in memory. System reduced motion stops the sensor and all camera animations.
 
-The GitHub Pages workflow requires manual dispatch on main. Review the local build before publishing. A push alone does not deploy the site.
+Run `npm run bench:pack` to build a fresh test kit under `artifacts/`. Keep its directory structure when zipping it. See [GPU-README.md](GPU-README.md) for Windows and CLI instructions. The `--hardware` flag requires an accelerated, visible, full-screen browser on the target display. Match the UTC sample windows with an independent presentation trace.
+
+Pushes and pull requests run checks. Only manual dispatch on `main` may publish. Review the local build and [release checklist](RELEASE.md) first.
 
 ## Local development
 

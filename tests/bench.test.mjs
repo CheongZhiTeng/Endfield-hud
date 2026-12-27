@@ -37,3 +37,36 @@ test("both desktop budgets require frame pacing as well as average throughput", 
       expect(withinBudget({ ...sample, ...bad }, target)).toBe(false);
   }
 });
+
+import { requireGPU, requireScreen } from "../hardware.mjs";
+
+test("hardware checks reject software, low refresh and scaled desktop samples", () => {
+  const device = {
+    renderer: "Hardware GPU",
+    compositing: "enabled",
+    raster: "enabled",
+    webgl: "enabled",
+  };
+  expect(() => requireGPU(device)).not.toThrow();
+  expect(() => requireGPU({ ...device, renderer: "ANGLE SwiftShader" })).toThrow();
+  const screen = {
+    visible: true,
+    gl: "Hardware GPU",
+    width: 2560,
+    height: 1440,
+    visibleWidth: 2560,
+    visibleHeight: 1440,
+    dpr: 1,
+    callbackHz: 120,
+  };
+  expect(() => requireScreen(screen, 2560, 1440, 120)).not.toThrow();
+  for (const bad of [
+    { visible: false },
+    { gl: "llvmpipe" },
+    { dpr: 1.5 },
+    { callbackHz: 60 },
+    { visibleHeight: 1350 },
+  ]) {
+    expect(() => requireScreen({ ...screen, ...bad }, 2560, 1440, 120)).toThrow();
+  }
+});

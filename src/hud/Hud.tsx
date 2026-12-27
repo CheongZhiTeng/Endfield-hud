@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { benchmarkSample } from "../hud/fixture";
 import { type LinkId, services } from "../modules/model";
 import { Tools, useRuntime, useTools } from "../modules/runtime";
 import { nextIndex, reveal } from "../navigation/input";
@@ -300,11 +301,9 @@ function Menu({
 }
 
 export function Hud({ defaults }: { defaults: Preferences }) {
-  const fixture =
-    window.parent !== window && new URLSearchParams(location.search).get("benchmark") === "sample";
   const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadConfig>>>();
   useEffect(() => {
-    if (fixture) return;
+    if (benchmarkSample) return;
     let active = true;
     const fallback = () => {
       if (active)
@@ -320,12 +319,12 @@ export function Hud({ defaults }: { defaults: Preferences }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [defaults, fixture]);
-  if (fixture)
+  }, [defaults]);
+  if (benchmarkSample)
     return (
       <Dashboard
         base={defaults}
-        defaults={defaults}
+        defaults={{ ...defaults, locale: "en-GB" }}
         warning={false}
         loaded={{ ...displayDefaults, quality: "high", sensor: "touch" }}
       />
@@ -383,7 +382,7 @@ function Dashboard({
       if (item?.kind === "link") {
         const key = id as LinkId;
         const url = tools.data.links[key] ?? services[key];
-        if (url && tools.status !== "Loading") openExternal(url);
+        if (!benchmarkSample && url && tools.status !== "Loading") openExternal(url);
       }
       choose(id);
     });

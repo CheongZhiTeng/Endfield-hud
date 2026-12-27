@@ -1,42 +1,6 @@
-import { frameStats } from "./src/hud/frameStats.ts";
+import { metrics } from "./src/hud/benchStats.ts";
 
-export function metrics(gaps, target) {
-  if (!gaps.length) throw Error("No frame samples");
-  const values = gaps.slice().sort((a, b) => a - b);
-  const p = (q) => values[Math.ceil(values.length * q) - 1];
-  const low = (q) => {
-    const slow = values.slice(-Math.ceil(values.length * q));
-    return (1000 * slow.length) / slow.reduce((a, b) => a + b, 0);
-  };
-  const { fps, p95, missed } = frameStats(gaps, target);
-  const round = (n) => Math.round(n * 100) / 100;
-  return {
-    samples: values.length,
-    fps: round(fps),
-    p50: round(p(0.5)),
-    p95: round(p95),
-    p99: round(p(0.99)),
-    worst: round(p(1)),
-    low1: round(low(0.01)),
-    low01: round(low(0.001)),
-    latePct: round((100 * missed) / values.length),
-  };
-}
-export function median(rows) {
-  return Object.fromEntries(
-    Object.keys(rows[0]).map((k) => {
-      const vs = rows.map((row) => row[k]).sort((a, b) => a - b);
-      const i = Math.floor(vs.length / 2);
-      return [k, vs.length % 2 ? vs[i] : (vs[i] + vs[i - 1]) / 2];
-    }),
-  );
-}
-export function withinBudget({ fps, p95, low1, latePct }, target) {
-  return (
-    fps >= (target * 59) / 60 && p95 <= 1050 / target && low1 >= (target * 5) / 6 && latePct < 1
-  );
-}
-
+export { median, metrics, withinBudget } from "./src/hud/benchStats.ts";
 // Runs only in an independent trace page. Never block on the GPU.
 export function attachProbe() {
   const stats = { draws: 0, textures: 0, bytes: 0, times: [], disjoint: 0 };

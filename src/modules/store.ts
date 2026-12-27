@@ -1,3 +1,4 @@
+import { benchmarkSample } from "../hud/fixture";
 import { columns, empty, type RecordId, type Row, type Snapshot, validate } from "./model";
 
 export type Change = (state: Snapshot) => Snapshot;
@@ -99,6 +100,7 @@ function upgrade(db: IDBDatabase, tx: IDBTransaction, version: number) {
 }
 function transaction<T>(write: boolean, work: (tx: IDBTransaction) => Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
+    if (benchmarkSample) return reject(Error("Benchmark storage disabled"));
     const req = indexedDB.open("endfield-tools", 3);
     let blocked = false;
     req.onupgradeneeded = (event) => {

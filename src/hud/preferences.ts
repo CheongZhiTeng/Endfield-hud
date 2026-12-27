@@ -1,3 +1,4 @@
+import { benchmarkSample } from "../hud/fixture";
 import { type Display, defaults } from "./display";
 import { destination, destinations, type Preferences, visibleModules } from "./registry";
 export type Config = { profile: Preferences; display: Display };
@@ -116,6 +117,7 @@ export function validateProfile(p: Preferences) {
 function transaction(write?: Config, sensor?: Display["sensor"]) {
   return new Promise<{ display?: Display; profile?: Preferences; version?: number }>(
     (resolve, reject) => {
+      if (benchmarkSample) return reject(Error("Benchmark storage disabled"));
       const request = indexedDB.open("endfield-appearance", 1);
       request.onupgradeneeded = () => request.result.createObjectStore("preferences");
       request.onerror = () => reject(request.error);

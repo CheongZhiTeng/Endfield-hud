@@ -12,6 +12,7 @@
     "test": "vitest run --config vitest.config.ts",
     "test:e2e": "playwright test",
     "bench": "npm run build && node benchmark.mjs",
+    "bench:pack": "npm run build && node packBench.mjs",
     "build": "npm run typecheck && vite build && node verify-build.mjs"
   },
   "dependencies": {

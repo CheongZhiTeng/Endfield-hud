@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { benchmarkSample } from "../hud/fixture";
 import cover from "./cover.svg";
 
 import { useText } from "./locale";
@@ -13,7 +14,7 @@ function Player({ inactive }: { inactive: boolean }) {
   const t = useText();
   const [notice, dismiss] = useState(() => {
     try {
-      return !localStorage.getItem("hud-storage-notice");
+      return !benchmarkSample && !localStorage.getItem("hud-storage-notice");
     } catch {
       return true;
     }

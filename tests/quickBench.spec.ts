@@ -59,3 +59,42 @@ test("camera keeps its local roll and the CSS reflection resumes at the current 
     await expect(glint).not.toHaveCSS("translate", "none");
   }
 });
+
+test("custom run uses isolated sample notes and exports live frame statistics", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const storage: string[] = [];
+  page.on("console", (m) => {
+    if (m.text().startsWith("benchmark-storage:")) storage.push(m.text());
+  });
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args) {
+      console.log(`benchmark-storage:${args[0]}`);
+      return open.apply(this, args);
+    };
+  });
+  await page.goto("/?benchmark=1");
+  await page.getByRole("button", { name: "自定义" }).click();
+  for (const name of ["webgl2", "静止", "鼠标移动", "菜单滚动", "移动与滚动", "笔记搜索"]) {
+    await page.getByRole("checkbox", { name, exact: true }).click();
+  }
+  await page.getByLabel("每场秒数").selectOption("5");
+  await page.getByText("开始测试").click();
+  await expect(page.frameLocator("iframe").locator(".row-title")).toHaveText("Benchmark note", {
+    timeout: 18000,
+  });
+  await expect(page.locator(".progress svg")).toBeVisible();
+  const download = page.waitForEvent("download", { timeout: 25000 });
+  await page.getByText("下载 JSON").click({ timeout: 22000 });
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(data.status).toBe("completed");
+  expect(data.results).toMatchObject([
+    { mode: "css", scenario: "data", callbackBudget: expect.any(Boolean) },
+  ]);
+  expect(data.samples[0].series.length).toBeGreaterThan(1);
+  expect(storage).toEqual([]);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});

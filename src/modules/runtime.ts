@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { benchmarkSample } from "../hud/fixture";
 import { clickTone } from "../hud/sound";
 import {
   empty,
@@ -84,6 +85,24 @@ export function useRuntime(zone: string, volume: number) {
     [refresh],
   );
   useEffect(() => {
+    if (benchmarkSample) {
+      setData({
+        ...empty,
+        lists: {
+          "003": [
+            {
+              key: "sample",
+              updated: 1,
+              values: { title: "Benchmark note", note: "Local sample" },
+              done: false,
+              days: [],
+            },
+          ],
+        },
+      });
+      setStatus("");
+      return;
+    }
     void run();
     if (typeof BroadcastChannel === "undefined") return;
     const updates = new BroadcastChannel("endfield-tools-v3");

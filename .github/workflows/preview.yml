@@ -1,20 +1,27 @@
 name: Publish Endfield HUD
 
 on:
+  push:
+    branches: ["**"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: ${{ github.event_name == 'workflow_dispatch' && 'github-pages' || format('checks-{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: false
 
 jobs:
   build:
+    outputs:
+      entry: ${{ steps.bundle.outputs.entry }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
@@ -23,12 +30,27 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - id: bundle
+        run: echo "entry=$(cd dist && ls assets/index-*.js)" >> "$GITHUB_OUTPUT"
+      - run: npx playwright install --with-deps chromium
+      - name: Check rendering, touch, links, storage and benchmarks
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node packBench.mjs
+          (
+            cd artifacts/HUD-GPU-*
+            node benchmark.mjs --headless --scenario=combined --seconds=3
+            node benchmark.mjs --headless --scenario=data --seconds=3
+          )
+          npm run test:e2e -- --workers=2
+          HUD_GPU_STRESS=1 npm run test:e2e -- tests/render.spec.ts -g 'mobile css' --workers=1
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:
           path: dist
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pages: write
@@ -41,3 +63,15 @@ jobs:
       - name: Publish HUD
         id: publish
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Verify the HTTPS site and entry bundle
+        env:
+          EXPECTED: ${{ needs.build.outputs.entry }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 12 "https://hud.endfield.link/?release=$GITHUB_SHA" | grep -Fq "./$EXPECTED" &&
+              curl -fsS --max-time 12 "https://hud.endfield.link/$EXPECTED" -o /dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

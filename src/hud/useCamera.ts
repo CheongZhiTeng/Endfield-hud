@@ -29,17 +29,19 @@ export function useCamera(
     if (!node || !root) return;
     const wallpaper = root.querySelector<HTMLElement>(".wallpaper-pan");
     const reflection = reflections ? node.querySelector<HTMLElement>(".glint") : null;
-    const planes = [
-      [wallpaper, -42, -28],
-      [node, 27, 19],
-      [node.querySelector<HTMLElement>(".trace-pan"), -3, -2],
-      [node.querySelector<HTMLElement>(".instrument"), -17, -12],
-      [node.querySelector<HTMLElement>(".dial-face"), 4, 4],
-      [node.querySelector<HTMLElement>(".console"), 5, 4],
-      [node.querySelector<HTMLElement>(".profile"), 3, 2],
-      [node.querySelector<HTMLElement>(".clock"), 3, 2],
-      [reflection, 180, 115],
-    ] as const;
+    const planes = (
+      [
+        [wallpaper, -42, -28],
+        [node, 27, 19],
+        [node.querySelector<HTMLElement>(".trace-pan"), -3, -2],
+        [node.querySelector<HTMLElement>(".instrument"), -17, -12],
+        [node.querySelector<HTMLElement>(".dial-face"), 4, 4],
+        [node.querySelector<HTMLElement>(".console"), 5, 4],
+        [node.querySelector<HTMLElement>(".profile"), 3, 2],
+        [node.querySelector<HTMLElement>(".clock"), 3, 2],
+        [reflection, 180, 115],
+      ] as const
+    ).map(([element, dx, dy]) => ({ element, dx, dy, previous: undefined as string | undefined }));
     let x = 0,
       y = 0,
       tx = 0,
@@ -66,21 +68,30 @@ export function useCamera(
       pose.x = x;
       pose.y = y;
       pose.revision++;
-      const rotate = cameraRotation(pose.pitch, pose.yaw, x * 1.2 * angle);
-      if (node.style.rotate !== rotate) node.style.rotate = rotate;
+      // The pose guard already rejects duplicate rotations. Reading CSSOM
+      // here would serialize the browser's normalized angle on every frame.
+      node.style.rotate = cameraRotation(pose.pitch, pose.yaw, x * 1.2 * angle);
       pose.faceX = x * 4 * depth;
       pose.faceY = y * 4 * depth;
       pose.intensity = animation / 100;
       pose.lightX = x * 180 * depth;
       pose.lightY = y * 115 * depth;
-      for (const [el, dx, dy] of planes) {
-        if (!el || (el === reflection && pose.glActive)) continue;
-        const active = !low || el === node || el === wallpaper;
-        if (!active && !el.style.translate) continue;
-        const left = (x * dx * depth).toFixed(3);
-        const top = (y * dy * depth).toFixed(3);
-        const translate = active && (x || y) ? `${left}px ${top}px` : "";
-        if (el.style.translate !== translate) el.style.translate = translate;
+      for (const plane of planes) {
+        const { element, dx, dy } = plane;
+        if (!element) continue;
+        if (element === reflection && pose.glActive) {
+          // The GL fallback restores this transform on context loss.
+          plane.previous = undefined;
+          continue;
+        }
+        const active = !low || element === node || element === wallpaper;
+        const translate =
+          active && (x || y)
+            ? `${(x * dx * depth).toFixed(3)}px ${(y * dy * depth).toFixed(3)}px`
+            : "";
+        if (plane.previous === translate) continue;
+        element.style.translate = translate;
+        plane.previous = translate;
       }
     }
     // Coalesce all pointer/sensor input for the next display refresh.
