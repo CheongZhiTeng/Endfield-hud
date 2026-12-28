@@ -23,13 +23,20 @@ async function checkPaint(page: Page) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw Error("No screenshot context");
     ctx.drawImage(image, 0, 0);
+    const view = window.visualViewport;
+    const scale = view?.scale ?? 1;
     const errors: string[] = [];
     const check = (selector: string, minimum: number, ink = false) => {
       const nodes = document.querySelectorAll(selector);
       if (!nodes.length) errors.push(selector);
       for (const node of nodes) {
         const { x, y, width, height } = node.getBoundingClientRect();
-        const data = ctx.getImageData(x, y, width, height).data;
+        const data = ctx.getImageData(
+          (x - (view?.offsetLeft ?? 0)) * scale,
+          (y - (view?.offsetTop ?? 0)) * scale,
+          width * scale,
+          height * scale,
+        ).data;
         let light = 0,
           dark = 0;
         for (let i = 0; i < data.length; i += 4) {
@@ -64,6 +71,8 @@ for (const mode of ["css", "webgl2"]) {
     await page.getByRole("button", { name: "Use touch" }).tap();
     await expect(page.locator(".modules button:enabled")).toHaveCount(10);
     await expect(page.locator(".player .load")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(980);
+    expect(await page.evaluate(() => visualViewport?.scale)).toBeCloseTo(360 / 980, 3);
     if (
       mode === "webgl2" &&
       (await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2")))
@@ -100,6 +109,8 @@ test("visual viewport changes keep rotation, controls, menu and dialog in the sa
   page,
 }) => {
   await page.goto("/?debug=render");
+  const fit = await page.evaluate(() => window.visualViewport?.scale ?? 1);
+  const layoutHeight = await page.evaluate(() => innerHeight);
   await page.getByRole("button", { name: "Use touch" }).tap();
   await expect(page.locator("#render-monitor")).toContainText("hit 14/14");
   await page.locator(".viewport button:enabled").first().focus();
@@ -107,12 +118,16 @@ test("visual viewport changes keep rotation, controls, menu and dialog in the sa
   await expect(page.locator(".viewport")).toHaveAttribute("data-fade-bottom", "false");
   await page.getByRole("button", { name: "Settings" }).tap();
   const hud = page.locator(".hud");
-  async function change(height: number, top: number, scale = 1) {
+  async function change(height: number, top: number, scale = fit) {
     await page.evaluate(
       ({ height, top, scale }) => {
         const view = window.visualViewport;
         if (!view) throw Error("Missing viewport");
         Object.defineProperties(view, {
+          width: {
+            configurable: true,
+            value: document.documentElement.clientWidth * (scale < 1 ? 1 : 0.5),
+          },
           height: { configurable: true, value: height },
           offsetTop: { configurable: true, value: top },
           scale: { configurable: true, value: scale },
@@ -123,18 +138,31 @@ test("visual viewport changes keep rotation, controls, menu and dialog in the sa
       { height, top, scale },
     );
   }
-  await change(330, 75);
-  await expect(hud).toHaveCSS("height", "330px");
+  await change(900, 75);
+  await expect(hud).toHaveCSS("height", "900px");
   await expect(hud).toHaveCSS("top", "75px");
   await expect(hud).toHaveAttribute("data-rotated", "true");
   const dialog = await page.locator(".settings").boundingBox();
   if (!dialog) throw Error("No dialog");
-  expect(dialog.y + dialog.height / 2).toBeCloseTo(75 + 330 / 2 + (12 * 330) / 1536, 0);
+  expect(dialog.y + dialog.height / 2).toBeCloseTo(75 + 900 / 2 + (12 * 900) / 1536, 0);
   await change(320, 120, 2);
-  await expect(hud).toHaveCSS("height", "640px");
+  await expect(hud).toHaveCSS("height", `${layoutHeight}px`);
   await expect(hud).toHaveCSS("top", "0px");
-  await change(640, 0);
+  await change(layoutHeight, 0);
   await page.getByRole("button", { name: "Cancel" }).tap();
   await expect(page.locator(".viewport")).toHaveAttribute("data-fade-bottom", "false");
   await expect(page.locator("#render-monitor")).toContainText("hit 13/13");
+});
+
+test("the desktop-width viewport stays fitted after turning a phone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use touch" }).tap();
+  const hud = page.locator(".hud");
+  await expect(hud).toHaveAttribute("data-rotated", "true");
+  await page.setViewportSize({ width: 640, height: 360 });
+  await expect(hud).toHaveAttribute("data-rotated", "false");
+  expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(980);
+  expect(await page.evaluate(() => visualViewport?.scale)).toBeCloseTo(640 / 980, 3);
+  await page.getByRole("button", { name: "Tasks", exact: true }).tap();
+  await expect(page.locator("#tool-heading")).toHaveText("Tasks");
 });

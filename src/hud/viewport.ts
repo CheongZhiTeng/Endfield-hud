@@ -4,8 +4,17 @@ import { fitStage } from "../navigation/layout";
 function measure() {
   const view = window.visualViewport;
   // Keep the layout orientation when the keyboard leaves a short visible strip.
-  // Pinch zoom belongs to the browser. Never fit the HUD to a magnified crop.
-  const visible = view && view.scale === 1 && view.width > 0 && view.height > 0 ? view : null;
+  // A desktop-width viewport can start below scale 1 on a phone. Use the
+  // visible height when its width still spans the page, including with an IME.
+  // Leave a narrower, pinch-zoomed crop to the browser.
+  const layoutWidth = document.documentElement.clientWidth;
+  const visible =
+    view &&
+    view.width > 0 &&
+    view.height > 0 &&
+    (view.scale === 1 || (view.scale < 1 && Math.abs(view.width - layoutWidth) <= 1))
+      ? view
+      : null;
   return {
     width: visible?.width ?? (window.innerWidth || 1),
     height: visible?.height ?? (window.innerHeight || 1),

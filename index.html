@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="viewport" content="width=980"/>
+<script>
+  // Match the desktop layout viewport on mobile. Benchmarks and the lab
+  // measure explicit viewports, so keep device-width for those pages.
+  const params = new URLSearchParams(location.search);
+  if (params.has("benchmark") || params.has("lab") || params.get("viewport") === "device") {
+    document.querySelector('meta[name="viewport"]').content = "width=device-width,initial-scale=1";
+  }
+</script>
 <title>Endfield HUD</title>
 </head>
 <body style="margin:0;background:#151718"><div id="root"></div><script type="module" src="/src/main.ts"></script></body>
