@@ -29,8 +29,8 @@
 .wallpaper[data-custom="true"] {
   filter: blur(var(--blur));
 }
-.hud:not(.compact)[data-reduced="false"] :is(.stage, .wallpaper),
-.hud:not(.compact)[data-reduced="false"][data-tier="0"] :is(.console, .instrument) {
+.hud[data-reduced="false"] :is(.stage, .wallpaper),
+.hud[data-reduced="false"][data-tier="0"] :is(.console, .instrument) {
   will-change: transform;
 }
 .housing {
@@ -353,13 +353,6 @@
 .motion-prompt button {
   flex: none;
 }
-.compact .motion-prompt .manual {
-  width: 280px;
-}
-.compact .motion-prompt .glyph {
-  width: 50px;
-  height: 50px;
-}
 @media (hover: hover) {
   .hud[data-reduced="false"] .tile-group:has(.surface:hover:enabled) {
     translate: 0 calc(-5px * var(--intensity));
@@ -412,7 +405,7 @@
   inset: 0;
   transform-origin: center;
 }
-.hud:not(.compact)[data-reduced="false"][data-tier="0"] :is(.dial-face, .terrain) {
+.hud[data-reduced="false"][data-tier="0"] :is(.dial-face, .terrain) {
   will-change: transform;
 }
 .hud[data-hidden="true"] *::after {
@@ -515,28 +508,9 @@
     display: block;
   }
 }
-.hud.compact .glint::before,
-.hud.compact :is(.wallpaper-pan, .trace-pan),
 .hud[data-reduced="true"] :is(.wallpaper-pan, .trace-pan) {
   will-change: auto;
 }
 .menu-row {
   contain: layout style;
-}
-
-/* On high-DPR phones, the sparse SVG ticks can otherwise allocate a second
-   full dial texture. Animate their local angle on the existing bezel. */
-@property --tick-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-@keyframes tick-angle {
-  to {
-    --tick-angle: 360deg;
-  }
-}
-.hud.compact[data-ambient="true"] .tick-track[data-local-angle="true"] {
-  animation-name: tick-angle;
-  transform: rotate(var(--tick-angle));
 }

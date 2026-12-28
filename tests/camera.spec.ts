@@ -69,7 +69,8 @@ for (const mode of ["denied", "unavailable", "silent", "interrupted"]) {
       await expect(page.locator(".stage")).toHaveCSS("rotate", "none");
     }
     if (mode === "silent") await page.waitForTimeout(3200);
-    await page.touchscreen.tap(80, 430);
+    // The portrait gutter stays outside the scaled desktop controls.
+    await page.touchscreen.tap(80, 22);
     const stage = page.locator(".stage");
     await expect(stage).not.toHaveCSS("rotate", "none");
     await page.waitForTimeout(800);

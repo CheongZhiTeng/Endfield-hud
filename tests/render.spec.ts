@@ -73,11 +73,13 @@ for (const mode of ["css", "webgl2"]) {
       });
     await checkPaint(page);
     if (mode === "css") {
-      const track = page.locator("g.tick-track");
+      const track = page.locator(".instrument > .tick-track");
+      await expect(track.locator(".tick-strip")).toHaveCount(12);
+      await expect(page.locator(".stage")).toHaveCSS("will-change", "transform");
       const phase = await track.evaluate((node) => getComputedStyle(node).transform);
       await expect(track).not.toHaveCSS("transform", phase);
     }
-    await page.touchscreen.tap(160, 221);
+    await page.touchscreen.tap(160, 18);
     await expect(page.locator(".stage")).not.toHaveCSS("rotate", "none");
     await checkPaint(page);
     await page.getByRole("button", { name: "Settings" }).tap();

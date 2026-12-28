@@ -151,11 +151,10 @@ async function response(page) {
       stage = hud.querySelector(".stage"),
       samples = [];
     const rotated = hud.dataset.rotated === "true";
-    const depth = hud.classList.contains("compact") ? 0.52 : 1;
     for (const x of [0.75, -0.75, 0.75, -0.75, 0.75]) {
       await new Promise((resolve) => setTimeout(resolve, 500));
       const start = parseFloat(stage.style.translate) || 0,
-        target = x * 27 * depth,
+        target = x * 27,
         at = performance.now();
       hud.dispatchEvent(
         new PointerEvent("pointermove", {

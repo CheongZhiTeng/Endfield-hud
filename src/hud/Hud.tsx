@@ -25,7 +25,6 @@ import { Locale, translate, useText } from "./locale";
 import { type MotionChoice, requestSensor, supported } from "./orientation";
 import { loadConfig, rememberSensor, saveConfig } from "./preferences";
 import { type Corners, menuRowPosition, primaryCorners, project } from "./projection";
-import { sharedDial } from "./quality";
 import {
   type Item,
   type ModuleId,
@@ -147,14 +146,12 @@ const MenuPair = memo(function MenuPair({
 
 function Menu({
   items,
-  compact,
   rotated,
   reduced,
   selected,
   choose,
 }: {
   items: Item[];
-  compact: boolean;
   rotated: boolean;
   reduced: boolean;
   selected: string;
@@ -202,7 +199,7 @@ function Menu({
             if (button.tabIndex !== tabIndex) button.tabIndex = tabIndex;
           }
         }
-        if (!node.hidden) node.style.transform = menuRowPosition(index - offset, compact);
+        if (!node.hidden) node.style.transform = menuRowPosition(index - offset);
       }
       previousFirst = first;
       const top = String(hidden > 0 && value < 1),
@@ -217,7 +214,7 @@ function Menu({
     return () => {
       paint.current = null;
     };
-  }, [menuRef, activeRow, selected, hidden, compact, paint, motion]);
+  }, [menuRef, activeRow, selected, hidden, paint, motion]);
   const [focus, setFocus] = useState<string>();
   useLayoutEffect(() => {
     if (!focus) return;
@@ -473,7 +470,6 @@ function Dashboard({
     editing || expanded || setupRepo,
     appearance,
     viewport,
-    compact,
     calibration,
     fallback,
   );
@@ -587,7 +583,7 @@ function Dashboard({
           >
             <div className="stage" ref={stage}>
               <Instrument
-                compact={sharedDial(appearance.quality, compact)}
+                compact={appearance.quality === "low"}
                 passScale={
                   !intro && !reduced && appearance.ambient && appearance.quality !== "low"
                     ? scale * dpr
@@ -759,7 +755,6 @@ function Dashboard({
               <Menu
                 key={items.map((item) => item.id).join(",")}
                 items={items}
-                compact={compact}
                 rotated={rotated}
                 reduced={reduced}
                 selected={selected}

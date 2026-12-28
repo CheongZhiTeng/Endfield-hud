@@ -81,12 +81,7 @@ function Ticks({ compact }: { compact: boolean }) {
       );
     });
   }
-  if (compact)
-    return (
-      <g className="tick-track" data-local-angle={typeof CSS.registerProperty === "function"}>
-        {tickSectors.map(marks)}
-      </g>
-    );
+  if (compact) return <g className="tick-track">{tickSectors.map(marks)}</g>;
   return (
     <div className="tick-track">
       {tickSectors.map((angle) => (

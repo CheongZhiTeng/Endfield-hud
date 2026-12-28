@@ -204,6 +204,10 @@
   scrollbar-width: thin;
   padding: 4px 8px;
 }
+/* Keep the drop target under the pointer when a row moves in the list. */
+.settings-body:has(.order) {
+  overflow-anchor: none;
+}
 .hud[data-rotated="true"] .settings-body {
   touch-action: pinch-zoom;
 }

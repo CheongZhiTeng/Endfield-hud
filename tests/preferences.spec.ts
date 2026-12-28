@@ -131,15 +131,22 @@ test.describe("touch editing", () => {
     await click(page, "Settings");
     await click(page, "Modules");
     const session = await page.context().newCDPSession(page);
-    const grip = await page.locator(".grip").first().boundingBox();
-    if (!grip) throw Error();
-    const x = grip.x + grip.width / 2,
-      y = grip.y + grip.height / 2;
+    await page.locator(".settings-body").evaluate(async (body) => {
+      await Promise.all(body.getAnimations().map((animation) => animation.finished));
+      body.querySelector(".order li")?.scrollIntoView({ block: "start", inline: "nearest" });
+    });
+    const grips = page.locator(".grip");
+    const first = await grips.nth(0).boundingBox();
+    const second = await grips.nth(1).boundingBox();
+    if (!first || !second) throw Error("Missing reorder handles");
+    const x = first.x + first.width / 2;
+    const y = first.y + first.height / 2;
+    const distance = second.x + second.width / 2 - x;
     await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (const d of [12, 24, 36, 41])
+    for (const fraction of [0.25, 0.5, 0.75, 1])
       await session.send("Input.dispatchTouchEvent", {
         type: "touchMove",
-        touchPoints: [{ x: x - d, y }],
+        touchPoints: [{ x: x + fraction * distance, y }],
       });
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.locator(".secondary button").first()).toHaveAccessibleName("Quick notes");

@@ -32,9 +32,9 @@ export const primaryCorners: readonly Corners[] = [
 ];
 
 // Only the row centre follows the arc. Translate both cards as rigid rectangles.
-export function menuRowPosition(row: number, compact: boolean) {
+export function menuRowPosition(row: number) {
   const x = 260 + (rowCenterX(row) - 1370) * 0.72;
-  const y = compact ? 59 + row * 114 : 56 + row * 110;
+  const y = 56 + row * 110;
   return `translate(${x}px, ${y}px)`;
 }
 

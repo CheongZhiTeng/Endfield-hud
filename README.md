@@ -67,7 +67,7 @@ The 850 ms entrance accepts immediate keyboard, wheel or pointer input. The defa
 
 ### Phase 8.99.1 · Mobile rendering checks
 
-The HUD, wallpaper, camera input and dialogs share the visible viewport. The layout orientation stays fixed while the keyboard changes the visible area. Compact screens use planar row movement, fewer forced compositor layers and, where registered CSS properties are available, a rotating tick angle painted with the SVG bezel.
+The HUD, wallpaper, camera input and dialogs share the visible viewport. The layout orientation stays fixed while the keyboard changes the visible area. Phones and desktops use the same stage geometry, camera strength and compositor layers. Portrait screens rotate and scale the stage to fit. Settings and module editors still adapt to narrow viewports.
 
 Use `?debug=render` to show viewport size, pixel ratio, rotation, active renderer, camera angles and tile hit counts. In DevTools, `window.hudRender.read()` samples bounds and `window.hudRender.history` retains up to 60 local samples at 500 ms intervals. Add one of `&isolate=camera`, `&isolate=mask` or `&isolate=layers` to neutralize the stage transform, remove masks or clear layer hints for comparison. Reload without the query to restore normal rendering. Compare screenshots with the reported bounds because hit testing can succeed even when raster tiles are missing.
 

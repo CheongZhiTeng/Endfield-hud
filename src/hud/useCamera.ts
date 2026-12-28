@@ -12,7 +12,6 @@ export function useCamera(
   editing: boolean,
   display: Display,
   viewport: HudViewport,
-  compact: boolean,
   calibration: number,
   fallback: () => void,
 ) {
@@ -52,7 +51,7 @@ export function useCamera(
     const low = quality === "low";
     root.dataset.low = String(low);
     root.dataset.tier = low ? "2" : "0";
-    const strength = (animation / 100) * (compact ? 0.52 : 1);
+    const strength = animation / 100;
     const angle = (strength * perspective) / 100;
     const depth = (parallax / 100) * strength;
     let lastX = NaN,
@@ -253,7 +252,6 @@ export function useCamera(
     quality,
     viewport,
     rotated,
-    compact,
     sensor,
     sensitivity,
     calibration,

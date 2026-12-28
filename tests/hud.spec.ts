@@ -64,8 +64,7 @@ test("report anchors, responsive fit and projected hit testing", async ({ page }
     if (rotated) {
       // Adjacent portrait cases have the same data-rotated attribute.
       // Wait for the new scene scale before testing its projected coordinates.
-      const scale =
-        width < 620 ? Math.min(height / 1536, width / 790) : fitStage(height, width).scale;
+      const { scale, left, top } = fitStage(height, width);
       await expect
         .poll(() =>
           page.locator(".scene").evaluate((el) => Math.round(el.getBoundingClientRect().height)),
@@ -75,9 +74,21 @@ test("report anchors, responsive fit and projected hit testing", async ({ page }
       expect(buttons.filter((button) => !button.hit)).toEqual([]);
       expect(buttons[0]?.y).toBeLessThan(buttons[4]?.y ?? 0);
       expect(buttons[0]?.x).toBeGreaterThan(buttons[3]?.x ?? 0);
+      for (const [index, [x, y]] of pairs.entries()) {
+        const a = buttons[4 + index * 2];
+        const b = buttons[5 + index * 2];
+        if (!a || !b) throw Error("Missing tile");
+        const localX = ((a.y + b.y) / 2 - left) / scale;
+        const localY = (width - (a.x + b.x) / 2 - top) / scale;
+        expect(Math.hypot(localX - x, localY - y)).toBeLessThan(15.36);
+      }
       for (const button of await page.locator(".hud button:enabled").all()) {
         const box = await button.boundingBox();
-        expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+        if (!box) throw Error("Missing HUD control");
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.y + box.height).toBeLessThanOrEqual(height);
         expect(
           await button.evaluate((node) => {
             const rect = node.getBoundingClientRect();

@@ -63,14 +63,15 @@ export function layout(view: HudViewport, zoom: number) {
   const { width, height, rotated } = view;
   const wide = rotated ? height : width;
   const short = rotated ? width : height;
+  // Keep readable controls in dialogs and module editors at small scales.
   const compact = short < 620;
-  const base = compact ? Math.min(wide / 1536, short / 790) : fitStage(wide, short).scale;
+  const base = fitStage(wide, short).scale;
   const requested = (base * zoom) / 100;
-  const scale = Math.min(requested, wide / 1480, short / (compact ? 790 : 866));
+  const scale = Math.min(requested, wide / 1480, short / 866);
   const left = wide / 2 - 768 * scale;
-  const top = short / 2 - (compact ? 570 : 576) * scale;
+  const top = short / 2 - 576 * scale;
   const cx = left + 780 * scale;
-  const cy = top + (compact ? 488 : 502) * scale;
+  const cy = top + 502 * scale;
   return {
     scale,
     compact,

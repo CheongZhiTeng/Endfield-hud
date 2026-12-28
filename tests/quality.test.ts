@@ -1,12 +1,6 @@
 import { expect, test } from "vitest";
-import { followWeight, sharedDial } from "../src/hud/quality";
+import { followWeight } from "../src/hud/quality";
 
-test("automatic groups mobile artwork and high keeps independent layers", () => {
-  expect(sharedDial("auto", true)).toBe(true);
-  expect(sharedDial("auto", false)).toBe(false);
-  expect(sharedDial("high", true)).toBe(false);
-  expect(sharedDial("low", false)).toBe(true);
-});
 test("camera responds faster to large moves and interpolates at native refresh", () => {
   expect(followWeight(8, 1, 70)).toBeGreaterThan(followWeight(8, 0.05, 70));
   expect(followWeight(8, 1, 70)).toBeLessThan(followWeight(8, 1, 0));
